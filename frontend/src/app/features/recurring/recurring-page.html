@@ -6,9 +6,14 @@
         <p class="subtitle">{{ t('subtitle') }}</p>
       </div>
       @if (household.canWrite()) {
-        <button mat-flat-button (click)="openNew()" [disabled]="accounts.active().length === 0">
-          <mat-icon fontSet="material-symbols-outlined">add</mat-icon>{{ t('new') }}
-        </button>
+        <div class="head-actions">
+          <button mat-stroked-button (click)="configureSalary()" [disabled]="accounts.active().length === 0" data-testid="configure-salary">
+            <mat-icon fontSet="material-symbols-outlined">payments</mat-icon>{{ t('configureSalary') }}
+          </button>
+          <button mat-flat-button (click)="openNew()" [disabled]="accounts.active().length === 0">
+            <mat-icon fontSet="material-symbols-outlined">add</mat-icon>{{ t('new') }}
+          </button>
+        </div>
       }
     </header>
 

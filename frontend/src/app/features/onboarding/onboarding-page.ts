@@ -21,12 +21,9 @@ import { CategoriesService } from '../categories/categories.service';
 import { DebtsService } from '../debts/debts.service';
 import { ProgressService } from '../progress/progress.service';
 import { RecurringService } from '../recurring/recurring.service';
+import { SalarySetup, type SalarySetupValue } from '../recurring/salary-setup';
 
 const amountOrEmpty = (c: AbstractControl<string>): ValidationErrors | null => (!c.value?.trim() || parseDecimalInput(c.value) !== null ? null : { decimal: true });
-const positive = (c: AbstractControl<string>): ValidationErrors | null => {
-  const v = parseDecimalInput(c.value ?? '');
-  return v === null || compareDecimals(v, '0') <= 0 ? { invalid: true } : null;
-};
 
 /** Gastos fijos típicos: categoría por defecto y si varían (piden confirmación cada mes). */
 const FIXED = [
@@ -44,7 +41,7 @@ const FIXED = [
 
 @Component({
   selector: 'app-onboarding-page',
-  imports: [
+  imports: [SalarySetup, 
     ReactiveFormsModule,
     TranslocoDirective,
     MatButtonModule,
@@ -83,9 +80,10 @@ export class OnboardingPage implements OnInit {
     accountId: [''],
     accountName: [''],
     initialBalance: ['', amountOrEmpty],
-    amount: ['', positive],
-    payday: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
   });
+  /** Monto y calendario del sueldo (mensual o quincenal; neto o bruto con descuentos de ley). */
+  readonly salarySetup = signal<SalarySetupValue | null>(null);
+  readonly baseCurrency = computed(() => this.currencies.get(this.base));
   readonly fixed = this.fb.group({
     items: this.fb.array(FIXED.map((f) => this.fb.group({ amount: ['', amountOrEmpty], day: [f.day, [Validators.min(1), Validators.max(31)]] }))),
   });
@@ -100,14 +98,13 @@ export class OnboardingPage implements OnInit {
     return this.debtsForm.controls.items;
   }
 
-  private readonly salaryValue = toSignal(this.salary.controls.amount.valueChanges, { initialValue: this.salary.controls.amount.value });
   private readonly fixedValues = toSignal(this.fixed.valueChanges, { initialValue: this.fixed.getRawValue() });
 
   readonly fixedTotal = computed(() => addDecimals(ZERO, ...(this.fixedValues().items ?? []).map((i) => parseDecimalInput(i?.amount ?? '') ?? '0')));
 
   /** Presupuesto 50/30/20 sugerido sobre el sueldo. */
   readonly suggestion = computed(() => {
-    const income = parseDecimalInput(this.salaryValue() ?? '');
+    const income = this.salarySetup()?.monthlyNet ?? null;
     if (!income) return null;
     const needs = percentOf(income, 50);
     return {
@@ -137,7 +134,8 @@ export class OnboardingPage implements OnInit {
   private salaryAccountId: string | null = null;
 
   async saveSalary() {
-    if (this.salary.invalid || this.saved().salary) return true;
+    const setup = this.salarySetup();
+    if (this.salary.invalid || !setup?.valid || this.saved().salary) return true;
     return this.run(async () => {
       const v = this.salary.getRawValue();
       let accountId = v.accountId;
@@ -158,21 +156,24 @@ export class OnboardingPage implements OnInit {
       }
       this.salaryAccountId = accountId;
       const salaryCat = this.categories.categories().find((c) => c.systemKey === 'income.salary');
-      await this.recurring.create({
-        type: 'INCOME',
-        description: this.transloco.translate('onboarding.salary.ruleName'),
-        amount: parseDecimalInput(v.amount)!,
-        accountId,
-        categoryId: salaryCat?.id ?? null,
-        frequency: 'MONTHLY',
-        interval: 1,
-        dayOfMonth: v.payday,
-        startDate: todayIso(),
-        endDate: null,
-        autoPost: true,
-        isSalary: true,
-        active: true,
-      });
+      // Mensual: una regla; quincenal: una por quincena (cada una con su mitad del neto)
+      for (const part of setup.parts) {
+        await this.recurring.create({
+          type: 'INCOME',
+          description: this.transloco.translate(part.part === 'single' ? 'onboarding.salary.ruleName' : `salary.rule.${part.part}`),
+          amount: part.amount,
+          accountId,
+          categoryId: salaryCat?.id ?? null,
+          frequency: 'MONTHLY',
+          interval: 1,
+          dayOfMonth: part.dayOfMonth,
+          startDate: todayIso(),
+          endDate: null,
+          autoPost: true,
+          isSalary: true,
+          active: true,
+        });
+      }
       this.saved.update((s) => ({ ...s, salary: true }));
       await this.progress.setOnboarding(1, false);
     });

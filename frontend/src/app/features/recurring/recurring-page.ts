@@ -1,3 +1,5 @@
+import { todayIso, tomorrowIso } from '../../core/dates/dates';
+import { firstValueFrom } from 'rxjs';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, Injector, computed, inject, signal, type OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +18,8 @@ import { formatMoney } from '../../core/money/decimal';
 import { confirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { AccountsService } from '../accounts/accounts.service';
 import { CategoriesService } from '../categories/categories.service';
+import { currentSalary } from './salary-schedule';
+import { SalaryDialog, type SalaryDialogData, type SalaryDialogResult } from './salary-dialog';
 import { TransactionsService } from '../transactions/transactions.service';
 import { PendingList } from './pending-list/pending-list';
 import type { RecurringRule } from './recurring.model';
@@ -71,6 +75,52 @@ export class RecurringPage implements OnInit {
     const t = (key: string, params?: object) => this.transloco.translate(`recurring.schedule.${key}`, params);
     const base = r.interval === 1 ? t(`every.${r.frequency}`) : t(`everyN.${r.frequency}`, { n: r.interval });
     return r.frequency === 'MONTHLY' ? `${base}, ${t('onDay', { day: r.dayOfMonth })}` : base;
+  }
+
+  /** Configurar el sueldo (mensual o quincenal, neto o con descuentos de ley). */
+  async configureSalary() {
+    const current = currentSalary(this.recurring.rules());
+    const accounts = this.accounts.active().filter((a) => a.type !== 'CREDIT_CARD' && a.type !== 'LOAN' && a.type !== 'INVESTMENT');
+    const accountId = current?.accountId ?? accounts[0]?.id ?? null;
+    const currencyCode = this.accounts.accounts().find((a) => a.id === accountId)?.currency ?? 'USD';
+    const data: SalaryDialogData = {
+      accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
+      accountId,
+      monthlyNet: current?.monthlyNet ?? null,
+      schedule: current?.schedule ?? null,
+      currency: this.currencies.get(currencyCode),
+    };
+    const result = await firstValueFrom(this.dialog.open<SalaryDialog, SalaryDialogData, SalaryDialogResult>(SalaryDialog, { data, width: '520px' }).afterClosed());
+    if (!result) return;
+    try {
+      const salaryCat = this.categories.categories().find((c) => c.systemKey === 'income.salary');
+      // Primero las reglas nuevas; después se quitan las viejas (nunca queda sin sueldo a medias).
+      // Los movimientos ya registrados no se tocan. Si ya había sueldo, las nuevas empiezan mañana:
+      // lo de hoy ya lo registró la regla anterior (evita cobrar dos veces el mismo día).
+      const startDate = current ? tomorrowIso() : todayIso();
+      for (const part of result.value.parts) {
+        await this.recurring.create({
+          type: 'INCOME',
+          description: this.transloco.translate(part.part === 'single' ? 'onboarding.salary.ruleName' : `salary.rule.${part.part}`),
+          amount: part.amount,
+          accountId: result.accountId,
+          categoryId: salaryCat?.id ?? null,
+          frequency: 'MONTHLY',
+          interval: 1,
+          dayOfMonth: part.dayOfMonth,
+          startDate,
+          endDate: null,
+          autoPost: true,
+          isSalary: true,
+          active: true,
+        });
+      }
+      for (const old of current?.rules ?? []) await this.recurring.remove(old);
+      this.snack.open(this.transloco.translate('salary.saved'), undefined, { duration: 3000 });
+    } catch {
+      this.snack.open(this.transloco.translate('salary.error'), undefined, { duration: 4000 });
+      await this.recurring.load();
+    }
   }
 
   openNew() {
