@@ -46,3 +46,10 @@ export class EsArDateAdapter extends NativeDateAdapter {
     return super.parse(value, parseFormat);
   }
 }
+
+/** Fecha ISO de mañana (local). */
+export const tomorrowIso = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return toIsoDate(d);
+};

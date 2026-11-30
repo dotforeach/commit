@@ -579,7 +579,8 @@
       "conflict": "La regla cambió en otro dispositivo. Cierra y vuelve a abrirla.",
       "load": "No pudimos cargar tus recurrentes.",
       "generic": "No pudimos guardar los cambios. Prueba de nuevo."
-    }
+    },
+    "configureSalary": "Configurar sueldo"
   },
   "footer": {
     "license": "Software libre bajo licencia AGPL-3.0",
@@ -1080,7 +1081,7 @@
       },
       "cash.idle": {
         "title": "Tienes dinero quieto",
-        "body": "Con la inflación, la plata parada pierde valor. Con el colchón cubierto, mira plazos fijos o FCI de liquidez.",
+        "body": "Con la inflación, la plata parada pierde valor. Con el colchón cubierto, mira plazos fijos o fondos de inversión de liquidez.",
         "action": "Ver opciones"
       },
       "invest.diversify": {
@@ -1169,7 +1170,7 @@
     "error": "No pudimos guardar este paso. Prueba de nuevo.",
     "salary": {
       "label": "Tu sueldo",
-      "intro": "¿Cuánto cobras por mes (en mano) y qué día?",
+      "intro": "¿Cuánto cobras y cuándo? Puede ser una vez al mes o por quincena.",
       "account": "Cuenta donde cobras",
       "newAccount": "Nombre de la cuenta",
       "defaultAccount": "Cuenta sueldo",
@@ -1189,13 +1190,13 @@
       "total": "Total de gastos fijos: {{amount}}",
       "items": {
         "rent": "Alquiler",
-        "hoa": "Expensas",
+        "hoa": "Cuota de mantenimiento (PH)",
         "power": "Luz",
         "gas": "Gas",
         "water": "Agua",
         "internet": "Internet",
         "phone": "Celular",
-        "health": "Prepaga / obra social",
+        "health": "Seguro de salud",
         "subscriptions": "Suscripciones",
         "school": "Colegio / cuota educativa"
       }
@@ -1989,5 +1990,52 @@
       "body": "Instálala como app: se abre a pantalla completa, más rápido y funciona sin conexión para consultar.",
       "dismiss": "No mostrar más"
     }
+  },
+  "salary": {
+    "gross": {
+      "toggle": "Calcular los descuentos de ley (escribo mi sueldo bruto)",
+      "amount": "Sueldo bruto mensual",
+      "hint": "El de tu contrato: te descontamos Seguro Social, Seguro Educativo e ISR.",
+      "ss": "Seguro Social (9.75 %)",
+      "se": "Seguro Educativo (1.25 %)",
+      "isr": "Impuesto sobre la renta",
+      "net": "Te queda al mes"
+    },
+    "net": {
+      "amount": "Sueldo neto mensual",
+      "hint": "Lo que te llega a la cuenta, ya con descuentos. Se registra solo."
+    },
+    "frequency": {
+      "label": "¿Cada cuánto cobras?",
+      "monthly": "Una vez al mes",
+      "biweekly": "Por quincena"
+    },
+    "day": "Día de cobro",
+    "preset": {
+      "label": "Días de cobro",
+      "15-30": "15 y 30",
+      "10-25": "10 y 25",
+      "custom": "Elegir los días"
+    },
+    "firstDay": "Primer cobro (día)",
+    "secondDay": "Segundo cobro (día)",
+    "summary": {
+      "monthly": "Cobras {{amount}} el día {{day}} de cada mes.",
+      "biweekly": "Cobras {{first}} el día {{firstDay}} y {{second}} el día {{secondDay}} de cada mes."
+    },
+    "invalidDays": "Revisa los días: entre 1 y 31, y distintos entre sí.",
+    "rule": {
+      "first": "Sueldo (1.ª quincena)",
+      "second": "Sueldo (2.ª quincena)"
+    },
+    "dialog": {
+      "title": "Configurar mi sueldo",
+      "account": "Cuenta donde cobras",
+      "note": "Reemplaza las reglas de sueldo actuales. Los movimientos ya registrados no cambian.",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    },
+    "saved": "Sueldo actualizado",
+    "error": "No pudimos guardar el sueldo. Prueba de nuevo."
   }
 }
