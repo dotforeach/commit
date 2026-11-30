@@ -1,3 +1,4 @@
+import { InstallCard } from '../../shared/install-card';
 import { HomeReceiptsCard } from '../receipts/home-receipts-card';
 import { Component, computed, inject, resource, type OnInit } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -31,7 +32,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 
 @Component({
   selector: 'app-home',
-  imports: [HomeReceiptsCard, MatProgressBarModule, PendingList, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatIconModule],
+  imports: [InstallCard, HomeReceiptsCard, MatProgressBarModule, PendingList, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatIconModule],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

@@ -1,3 +1,4 @@
+import { InstallButton } from '../../shared/install-button';
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +21,7 @@ const FEATURED = ['presupuesto-50-30-20', 'decimo-tercer-mes', 'cuentas-juntas-s
 /** Página pública de presentación. Con sesión iniciada, "/" lleva directo a Inicio (ver landingGuard). */
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, TranslocoDirective, MatButtonModule, MatIconModule],
+  imports: [InstallButton, RouterLink, TranslocoDirective, MatButtonModule, MatIconModule],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
