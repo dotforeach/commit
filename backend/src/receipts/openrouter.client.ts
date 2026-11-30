@@ -1,4 +1,6 @@
+import { Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { EXTRACTION_SYSTEM, type ExtractionInput, IMAGE_PROMPT, ocrPrompt, type ReceiptExtractor } from './extraction-prompt.js';
 import { receiptExtractionSchema, type ReceiptExtraction } from './receipt.schema.js';
 
 /**
@@ -10,8 +12,6 @@ import { receiptExtractionSchema, type ReceiptExtraction } from './receipt.schem
  * falla y el comprobante queda con error para reintentar: nunca se manda a uno que guarde datos.
  */
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-
-export type ExtractionInput = { ocrText: string } | { image: Buffer; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
 
 /** Palabras de JSON Schema que no todos los proveedores aceptan: se validan después con Zod. */
 const UNSUPPORTED = new Set(['$schema', 'pattern', 'format', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'minItems', 'maxItems']);
@@ -37,10 +37,10 @@ export const receiptJsonSchema = strip(z.toJSONSchema(receiptExtractionSchema)) 
 export function buildRequest(model: string, system: string, input: ExtractionInput) {
   const userContent =
     'ocrText' in input
-      ? [{ type: 'text', text: `Texto leído por OCR de una factura (puede tener errores de lectura):\n\n${input.ocrText}` }]
+      ? [{ type: 'text', text: ocrPrompt(input.ocrText) }]
       : [
           { type: 'image_url', image_url: { url: `data:${input.mediaType};base64,${input.image.toString('base64')}` } },
-          { type: 'text', text: 'Extrae los datos de este documento.' },
+          { type: 'text', text: IMAGE_PROMPT },
         ];
   return {
     model,
@@ -107,4 +107,20 @@ export async function openRouterExtract(
   });
   const body = (await res.json().catch(() => ({}))) as ChatResponse;
   return parseResponse(res.status, body);
+}
+
+/** Extracción a través de OpenRouter (retención cero obligatoria; ver arriba). */
+export class OpenRouterExtractor implements ReceiptExtractor {
+  private readonly logger = new Logger(OpenRouterExtractor.name);
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly model: string,
+  ) {}
+
+  async extract(input: ExtractionInput): Promise<ReceiptExtraction> {
+    const r = await openRouterExtract({ apiKey: this.apiKey, model: this.model, system: EXTRACTION_SYSTEM }, input);
+    this.logger.debug(`Extracción: ${r.usage.input} tokens de entrada, ${r.usage.output} de salida (${r.model})`);
+    return r.extraction;
+  }
 }

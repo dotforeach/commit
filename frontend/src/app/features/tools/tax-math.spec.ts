@@ -51,14 +51,19 @@ describe('quincenal y tabla', () => {
     expect(q.net).toBe(433.46);
   });
   it('rango 600 a 2000 cada 100: 15 filas, de 600 a 2000', () => {
-    const rows = salaryTable(600, 2000, 100);
+    const { rows, truncated } = salaryTable(600, 2000, 100);
     expect(rows).toHaveLength(15);
+    expect(truncated).toBe(false);
     expect(rows[0].gross).toBe(600);
     expect(rows.at(-1)!.gross).toBe(2000);
   });
   it('rangos inválidos no generan filas y hay un máximo', () => {
-    expect(salaryTable(2000, 600, 100)).toEqual([]);
-    expect(salaryTable(600, 2000, 0)).toEqual([]);
-    expect(salaryTable(0, 1_000_000, 1)).toHaveLength(MAX_ROWS);
+    expect(salaryTable(2000, 600, 100)).toEqual({ rows: [], truncated: false });
+    expect(salaryTable(600, 2000, 0)).toEqual({ rows: [], truncated: false });
+    const big = salaryTable(0, 1_000_000, 1);
+    expect(big.rows).toHaveLength(MAX_ROWS);
+    expect(big.truncated).toBe(true);
+    // Justo MAX_ROWS filas: no se corta
+    expect(salaryTable(0, MAX_ROWS - 1, 1).truncated).toBe(false);
   });
 });

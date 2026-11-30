@@ -62,3 +62,17 @@ test('index.html trae su propia pantalla de carga (antes de que arranque la app)
   expect(html).toContain('Cargando Commit');
   expect(html).toContain('No es un error');
 });
+
+test('favicon e íconos de Commit (no los de Angular)', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  expect(html).toContain('href="favicon.svg"');
+  expect(html).toContain('href="apple-touch-icon.png"');
+  const svg = await (await request.get('/favicon.svg')).text();
+  expect(svg).toContain('#005cbb');
+  for (const path of ['/favicon.ico', '/apple-touch-icon.png', '/icons/icon-192x192.png', '/icons/icon-maskable-512x512.png']) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.lang).toBe('es-PA');
+  expect(manifest.icons.filter((i: { purpose: string }) => i.purpose === 'maskable')).toHaveLength(2);
+});

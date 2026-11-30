@@ -5,7 +5,7 @@
  *   node dist/cron.js rates       → actualiza las cotizaciones públicas
  * Solo usa PostgreSQL (no Redis ni colas). Termina con código 0 si todo salió bien.
  */
-import { ConsoleLogger, Logger, Module } from '@nestjs/common';
+import { ConsoleLogger, type INestApplicationContext, Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { envSchema } from './config/env.schema.js';
@@ -21,13 +21,15 @@ import { RatesService } from './rates/rates.service.js';
 })
 export class CronModule {}
 
-export const CRON_TASKS = {
-  reminders: async (app: { get: <T>(t: new (...a: never[]) => T) => T }) => ({ fired: await app.get(RemindersService).fireDue() }),
-  rates: async (app: { get: <T>(t: new (...a: never[]) => T) => T }) => ({ saved: await app.get(RatesService).refresh() }),
-} as const;
+type CronTask = (app: INestApplicationContext) => Promise<Record<string, number>>;
+
+export const CRON_TASKS: Record<string, CronTask> = {
+  reminders: async (app) => ({ fired: await app.get(RemindersService).fireDue() }),
+  rates: async (app) => ({ saved: await app.get(RatesService).refresh() }),
+};
 
 export async function runCron(task: string): Promise<Record<string, number>> {
-  const run = CRON_TASKS[task as keyof typeof CRON_TASKS];
+  const run = Object.hasOwn(CRON_TASKS, task) ? CRON_TASKS[task] : undefined;
   if (!run) throw new Error(`Tarea desconocida: "${task}" (usa: ${Object.keys(CRON_TASKS).join(', ')})`);
   const app = await NestFactory.createApplicationContext(CronModule, {
     logger: new ConsoleLogger({ json: process.env.NODE_ENV === 'production', logLevels: ['log', 'warn', 'error', 'fatal'] }),

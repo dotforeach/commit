@@ -35,7 +35,7 @@
       <button mat-icon-button (click)="theme.cycle()" [attr.aria-label]="t('nav.theme.' + theme.preference())" [attr.title]="t('nav.theme.' + theme.preference())" data-testid="theme-toggle" class="hide-xs">
         <mat-icon fontSet="material-symbols-outlined">{{ theme.icon() }}</mat-icon>
       </button>
-    } @else if (booted() && !auth.isAuthenticated()) {
+    } @else if (progress.booted() && !auth.isAuthenticated()) {
       <span class="spacer"></span>
       <nav class="guest-nav" [attr.aria-label]="t('nav.main')">
         <button mat-icon-button (click)="theme.cycle()" [attr.aria-label]="t('nav.theme.' + theme.preference())" [attr.title]="t('nav.theme.' + theme.preference())" data-testid="theme-toggle">
@@ -61,12 +61,12 @@
       <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>{{ t('offline') }}
     </p>
   }
-  <main [class.with-bottom-nav]="vault.isUnlocked()" [attr.aria-busy]="loading()">
-    @if (loading()) {
+  <main [class.with-bottom-nav]="vault.isUnlocked()" [attr.aria-busy]="progress.loading()">
+    @if (progress.loading()) {
       <div class="boot" role="status" aria-live="polite" data-testid="app-loading">
         <span class="spinner" aria-hidden="true"></span>
-        <p>{{ t(wake.waking() || longWait() ? 'boot.waking' : 'boot.connecting') }}</p>
-        @if (wake.waking() || longWait()) {
+        <p>{{ t(wake.waking() || progress.longWait() ? 'boot.waking' : 'boot.connecting') }}</p>
+        @if (wake.waking() || progress.longWait()) {
           <p class="hint">{{ t('boot.wakingHint') }}</p>
           <aside class="boot-tip" data-testid="boot-tip">
             <strong>💡 {{ t('boot.tip') }}</strong>
