@@ -121,3 +121,20 @@ Detalle completo en [facturas-whatsapp.md](facturas-whatsapp.md).
 - **Dispositivo comprometido**: con malware en el equipo del usuario, nada de esto alcanza.
 
 Como segunda capa, el disco del servidor de producción debe estar cifrado (configuración del hosting).
+
+
+## Exportar e importar (Ajustes → Tus datos)
+
+El respaldo respeta el conocimiento cero de punta a punta:
+
+1. `GET /api/households/:id/backup` devuelve las filas del hogar **cifradas** (columnas en claro permitidas + `payload` + `keyVersion`). El servidor no abre nada.
+2. El navegador descifra cada `payload` con la clave del hogar (el par tabla + ID es el dato asociado) y arma un JSON portable (`format: "commit-backup"`, `version: 1`). Excel y PDF se generan con ese JSON en el mismo navegador; si se piden varios formatos, van en un ZIP.
+3. Al importar (solo JSON), el navegador vuelve a cifrar cada fila con la clave del hogar **destino** y la envía por tablas, en orden de dependencias, a `POST /api/households/:id/backup/restore`.
+
+Reglas de la importación:
+
+- **Mismo hogar**: se conservan los IDs; lo que ya existe se omite (`skipDuplicates`).
+- **Otro hogar**: cada ID pasa a un UUID v5 derivado del original y del hogar destino (determinista: importar dos veces no duplica).
+- Categorías del sistema (por `systemKey`), presupuestos (por año y mes) y resúmenes de tarjeta (por tarjeta y cierre) que el destino ya tiene se reutilizan.
+- El servidor valida columnas, la versión de clave vigente y que toda referencia exista **en el mismo hogar**; las personas que no son miembros del destino pasan a ser quien importa.
+- Los archivos exportados contienen los datos **sin cifrar**: la app lo advierte.

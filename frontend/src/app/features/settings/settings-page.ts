@@ -1,3 +1,4 @@
+import { DataCard } from '../data/data-card';
 import { InstallButton } from '../../shared/install-button';
 import { InstallService } from '../../core/install/install.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -17,7 +18,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [InstallButton, AccountSecurityCard, WhatsappCard, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule],
+  imports: [DataCard, InstallButton, AccountSecurityCard, WhatsappCard, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule],
   template: `
     <ng-container *transloco="let t; prefix: 'settings'">
       <section class="page">
@@ -57,6 +58,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
           </mat-card-content>
         </mat-card>
         <app-account-security-card />
+        <app-data-card />
         <app-whatsapp-card />
         <mat-card appearance="outlined" class="block">
           <mat-card-header>

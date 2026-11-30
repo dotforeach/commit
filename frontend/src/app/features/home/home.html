@@ -89,6 +89,19 @@
       </mat-card-actions>
     </mat-card>
 
+    @if (spendingByCategory(); as sp) {
+      <mat-card appearance="outlined" data-testid="home-spending">
+        <mat-card-header>
+          <mat-icon mat-card-avatar fontSet="material-symbols-outlined" aria-hidden="true">pie_chart</mat-icon>
+          <mat-card-title>{{ t('spending.title') }}</mat-card-title>
+          <mat-card-subtitle>{{ t('spending.subtitle') }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <app-pie-chart [slices]="sp.slices" [label]="t('spending.title')" [format]="formatBase" />
+        </mat-card-content>
+      </mat-card>
+    }
+
     @if (budgetSummary(); as b) {
       <mat-card appearance="outlined" class="budget" data-testid="home-budget">
         <mat-card-header>

@@ -108,7 +108,7 @@ export class StatusService {
       { id: 'rates', ...rates, state: rates.state === 'up' && Object.keys(rates.details).length === 0 ? 'disabled' : rates.state },
       { id: 'push', state: get('VAPID_PUBLIC_KEY') ? 'configured' : 'disabled', latencyMs: null, details: {} },
     ];
-    return { generatedAt: new Date().toISOString(), nodes };
+    return { generatedAt: new Date().toISOString(), nodes, records: await this.records() };
   }
 
   /** IA de los comprobantes: proveedor y modelo activos (no se le hacen llamadas de prueba). */
@@ -122,5 +122,21 @@ export class StatusService {
       OPENROUTER_MODEL: get('OPENROUTER_MODEL'),
     });
     return { id: 'ai', state: provider ? 'configured' : 'disabled', latencyMs: null, details: { provider, model } };
+  }
+
+  /**
+   * Registros por tipo de dato (métrica interna para /estado). Usa las estadísticas de PostgreSQL
+   * (filas vivas estimadas), no COUNT(*): es instantáneo y solo expone cantidades, nunca contenido.
+   */
+  private async records(): Promise<{ table: string; rows: number }[]> {
+    try {
+      const rows = await this.prisma.$queryRaw<{ table: string; rows: bigint }[]>`
+        SELECT relname AS table, n_live_tup::bigint AS rows FROM pg_stat_user_tables
+        WHERE schemaname = 'public' AND relname <> '_prisma_migrations' AND n_live_tup > 0
+        ORDER BY n_live_tup DESC`;
+      return rows.map((r) => ({ table: r.table, rows: Number(r.rows) }));
+    } catch {
+      return [];
+    }
   }
 }

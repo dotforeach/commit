@@ -77,6 +77,13 @@
           · <span class="err">{{ t('backendDown') }}</span>
         }
       </p>
+      @if (records().length) {
+        <section data-testid="status-records" aria-labelledby="records-title" style="margin: 16px 0; padding: 16px; border-radius: 16px; background: var(--mat-sys-surface-container-low)">
+          <h3 id="records-title" style="margin: 0">{{ t('records.title') }}</h3>
+          <p class="meta" style="margin: 2px 0 12px">{{ t('records.subtitle', { total: formatRows(recordsTotal()) }) }}</p>
+          <app-pie-chart [slices]="records()" [label]="t('records.title')" [format]="formatRows" />
+        </section>
+      }
       <div class="legend">
         @for (s of ['up', 'configured', 'disabled', 'down']; track s) {
           <span><span class="dot" [class]="'dot ' + s"></span>{{ t('states.' + s) }}</span>

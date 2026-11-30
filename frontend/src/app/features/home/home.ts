@@ -1,3 +1,6 @@
+import { PieChart } from '../../shared/pie-chart';
+import { toSlices } from '../../shared/pie';
+import { HouseholdContextService } from '../../core/households/household-context.service';
 import { InstallCard } from '../../shared/install-card';
 import { HomeReceiptsCard } from '../receipts/home-receipts-card';
 import { Component, computed, inject, resource, type OnInit } from '@angular/core';
@@ -32,7 +35,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 
 @Component({
   selector: 'app-home',
-  imports: [InstallCard, HomeReceiptsCard, MatProgressBarModule, PendingList, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatIconModule],
+  imports: [PieChart, InstallCard, HomeReceiptsCard, MatProgressBarModule, PendingList, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatIconModule],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -54,6 +57,7 @@ export class Home implements OnInit {
   private readonly planner = inject(ReminderPlannerService);
   private readonly notifications = inject(NotificationsService);
   private readonly transloco = inject(TranslocoService);
+  private readonly hh = inject(HouseholdContextService);
 
   readonly me = this.session.me;
   readonly displayName = computed(() => this.me()?.user.displayName ?? '');
@@ -75,6 +79,32 @@ export class Home implements OnInit {
           }),
       ),
   });
+
+  /**
+   * Gastos del mes por categoría (subcategorías dentro de su categoría), en la moneda principal.
+   * Lo que no se puede convertir (sin cotización) queda fuera.
+   */
+  readonly spendingByCategory = computed(() => {
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const base = this.hh.baseCurrency();
+    const accounts = new Map(this.accounts.accounts().map((a) => [a.id, a.currency]));
+    const cats = this.categories.byId();
+    const converter = this.rates.converter();
+    const totals = new Map<string, number>();
+    for (const tx of this.transactions.transactions()) {
+      if (tx.type !== 'EXPENSE' || !tx.date.startsWith(month)) continue;
+      const amount = converter.convert(tx.amount, accounts.get(tx.accountId) ?? base, base);
+      if (amount === null) continue;
+      const cat = tx.categoryId ? cats.get(tx.categoryId) : undefined;
+      const top = cat?.parentId ? cats.get(cat.parentId) ?? cat : cat;
+      const label: string = top?.name || this.transloco.translate<string>('home.spending.uncategorized');
+      totals.set(label, (totals.get(label) ?? 0) + Number(amount));
+    }
+    const slices = toSlices([...totals].map(([label, value]) => ({ label, value })), this.transloco.translate('home.spending.other'));
+    return slices.length ? { slices, currency: this.currencies.get(base) } : null;
+  });
+  readonly formatBase = (v: number) => formatMoney(v.toFixed(2), this.currencies.get(this.hh.baseCurrency()));
 
   /** Presupuesto del mes en curso: cuánto se gastó y cuántas categorías se pasaron. */
   readonly budgetSummary = computed(() => {

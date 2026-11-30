@@ -1,3 +1,5 @@
+import { PieChart } from '../../shared/pie-chart';
+import { toSlices } from '../../shared/pie';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
@@ -7,7 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
 type NodeState = 'up' | 'down' | 'disabled' | 'configured';
@@ -20,6 +22,8 @@ interface StatusNode {
 interface Snapshot {
   generatedAt: string;
   nodes: StatusNode[];
+  /** Registros por tabla (estimación de PostgreSQL; solo cantidades). */
+  records?: { table: string; rows: number }[];
 }
 
 /**
@@ -67,13 +71,28 @@ const TOKEN_KEY = 'commit.statusToken';
 
 @Component({
   selector: 'app-status-page',
-  imports: [PasswordToggle, DatePipe, KeyValuePipe, FormsModule, TranslocoDirective, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [PieChart, PasswordToggle, DatePipe, KeyValuePipe, FormsModule, TranslocoDirective, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './status-page.html',
   styleUrl: './status-page.scss',
 })
 export class StatusPage implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly transloco = inject(TranslocoService);
   readonly snapshot = signal<Snapshot | null>(null);
+  /** Métrica interna: registros por tipo de dato (5 más grandes + "Otros"). */
+  readonly records = computed(() => {
+    const list = this.snapshot()?.records ?? [];
+    const name = (table: string) => {
+      for (const key of [`data.tables.${table}`, `status.records.tables.${table}`]) {
+        const label = this.transloco.translate(key);
+        if (label !== key) return label;
+      }
+      return table;
+    };
+    return toSlices(list.map((r) => ({ label: name(r.table), value: r.rows })), this.transloco.translate('status.records.other'));
+  });
+  readonly recordsTotal = computed(() => (this.snapshot()?.records ?? []).reduce((n, r) => n + r.rows, 0));
+  readonly formatRows = (v: number) => v.toLocaleString('es-PA');
   readonly error = signal<'locked' | 'down' | null>(null);
   readonly selected = signal<string>('backend');
   readonly loading = signal(false);

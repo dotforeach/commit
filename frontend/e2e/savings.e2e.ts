@@ -24,7 +24,7 @@ test('ahorro: fondo de emergencia sugerido, metas, plazo fijo e inversiones', as
   });
   await page.getByRole('link', { name: 'Cuentas' }).click();
   await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '1,000,000' });
-  await createAccount(page, { name: 'Fondo', type: 'Caja de ahorro', initial: '0' });
+  await createAccount(page, { name: 'Fondo', type: 'Cuenta de ahorros', initial: '0' });
   await createAccount(page, { name: 'Broker', type: 'Inversiones', initial: '500,000' });
 
   // Gasto del mes pasado (base del fondo de emergencia) y transferencia al fondo

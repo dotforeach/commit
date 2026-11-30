@@ -16,6 +16,7 @@ Los datos financieros se cifran **en tu dispositivo** (conocimiento cero): ni el
 | **Facturas por WhatsApp** *(opcional, suscripción)* | Foto → OCR propio → IA → bandeja **Por revisar** con recomendación de cuenta y categoría |
 | **Público, sin cuenta** | Landing, **Aprende** (25 artículos), **Herramientas** (impuestos de Panamá, interés compuesto, hipoteca, tarjetas de crédito y débito con tasas de referencia de bancos de Panamá) y **Fintech** (billeteras, inversión y cripto disponibles en Panamá, con fuentes) |
 | **Experiencia** | PWA instalable, modo sin conexión (lectura), responsive con barra inferior en el celular, modo claro/oscuro/sistema, hogares compartidos |
+| **Tus datos** | Exportar en JSON, Excel y PDF (uno, varios o todos en un ZIP) e importar un respaldo JSON en el hogar, sin duplicar; todo se arma y se descifra en el navegador |
 | **Cuenta** | Verificación de correo, bienvenida, olvidé mi contraseña, cambiar contraseña y correo, cerrar sesión en todos lados, aviso de ingreso nuevo y eliminar la cuenta |
 | **Operación** | Página **/estado** con el diagrama de la infraestructura en vivo |
 
