@@ -36,7 +36,7 @@ test('movimientos: saldos, totales, transferencia entre monedas, edición y borr
 
   await page.getByRole('link', { name: 'Cuentas' }).click();
   await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '100,000' });
-  await createAccount(page, { name: 'Euros', type: 'Caja de ahorro', currency: 'EUR · Euro', initial: '0' });
+  await createAccount(page, { name: 'Euros', type: 'Cuenta de ahorros', currency: 'EUR · Euro', initial: '0' });
   await createAccount(page, { name: 'Visa', type: 'Tarjeta de crédito', initial: '0', label: 'Deuda actual' });
 
   await page.getByRole('link', { name: 'Movimientos' }).click();

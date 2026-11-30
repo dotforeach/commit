@@ -1,4 +1,5 @@
 [
+  "2d",
   "account_balance",
   "account_balance_wallet",
   "add",
@@ -161,6 +162,7 @@
   "unarchive",
   "undo",
   "upload",
+  "upload_file",
   "verified",
   "verified_user",
   "visibility",

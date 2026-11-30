@@ -223,6 +223,12 @@
       "title": "¿Cuánto te descuentan del salario?",
       "subtitle": "Seguro Social, Seguro Educativo e ISR: calcula tu salario neto.",
       "open": "Calcular"
+    },
+    "spending": {
+      "title": "Gastos del mes por categoría",
+      "subtitle": "En tu moneda principal. Pasa el cursor o mira la lista para ver cada monto.",
+      "uncategorized": "Sin categoría",
+      "other": "Otros"
     }
   },
   "categories": {
@@ -348,7 +354,7 @@
     "types": {
       "CASH": "Efectivo",
       "CHECKING": "Cuenta bancaria",
-      "SAVINGS": "Caja de ahorro",
+      "SAVINGS": "Cuenta de ahorros",
       "DIGITAL_WALLET": "Billetera virtual",
       "CREDIT_CARD": "Tarjeta de crédito",
       "INVESTMENT": "Inversiones",
@@ -469,7 +475,15 @@
     },
     "fromRecurring": "Generado por un recurrente",
     "inInstallments": "en {{n}} cuotas",
-    "debtPayment": "pago de deuda"
+    "debtPayment": "pago de deuda",
+    "types": {
+      "INCOME": "Ingreso",
+      "EXPENSE": "Gasto",
+      "TRANSFER_OUT": "Transferencia enviada",
+      "TRANSFER_IN": "Transferencia recibida",
+      "ADJUSTMENT_IN": "Ajuste (+)",
+      "ADJUSTMENT_OUT": "Ajuste (−)"
+    }
   },
   "recurring": {
     "title": "Recurrentes",
@@ -1845,7 +1859,34 @@
     "latency": "latencia",
     "updated": "Actualizado a las {{time}}",
     "every": "se actualiza cada 10 s",
-    "backendDown": "El backend no responde."
+    "backendDown": "El backend no responde.",
+    "records": {
+      "title": "Registros por tipo de dato",
+      "subtitle": "{{total}} registros en total (estimación de PostgreSQL; solo cantidades, nunca contenido).",
+      "other": "Otros",
+      "tables": {
+        "users": "Personas",
+        "households": "Hogares",
+        "household_members": "Miembros de hogares",
+        "household_keys": "Claves de hogar",
+        "household_member_keys": "Claves por miembro",
+        "household_invitations": "Invitaciones",
+        "user_keys": "Claves de usuario",
+        "currencies": "Monedas",
+        "exchange_rates": "Cotizaciones públicas",
+        "asset_prices": "Precios de activos",
+        "notifications": "Notificaciones",
+        "push_subscriptions": "Suscripciones push",
+        "known_devices": "Dispositivos conocidos",
+        "account_tokens": "Enlaces de cuenta",
+        "tip_dismissals": "Consejos descartados",
+        "learning_progress": "Progreso de Aprende",
+        "receipt_inbox": "Comprobantes por revisar",
+        "receipt_events": "Eventos de comprobantes",
+        "subscriptions": "Suscripciones",
+        "whatsapp_links": "WhatsApp vinculados"
+      }
+    }
   },
   "passwordToggle": {
     "show": "Mostrar lo escrito",
@@ -2037,5 +2078,97 @@
     },
     "saved": "Sueldo actualizado",
     "error": "No pudimos guardar el sueldo. Prueba de nuevo."
+  },
+  "data": {
+    "title": "Tus datos",
+    "subtitle": "Llévate todo lo que cargaste en Commit, o restáuralo desde un respaldo.",
+    "jsonNotice": "Solo el formato JSON se puede volver a importar. Si quizás vuelves a Commit, guarda tu archivo JSON como respaldo: Excel y PDF son para leer, no para restaurar.",
+    "export": {
+      "title": "Exportar",
+      "formats": "Formatos",
+      "all": "Todos",
+      "format": {
+        "json": "JSON (respaldo completo, se puede importar)",
+        "xlsx": "Excel (.xlsx)",
+        "pdf": "PDF (informe con gráficas)"
+      },
+      "noJson": "Sin el JSON no podrás volver a importar estos datos en Commit.",
+      "button": "Exportar",
+      "buttonZip": "Exportar (ZIP)",
+      "privacy": "Los archivos se arman en este dispositivo y contienen tus datos SIN cifrar: guárdalos en un lugar seguro.",
+      "error": "No pudimos exportar tus datos. Prueba de nuevo."
+    },
+    "import": {
+      "title": "Importar",
+      "body": "Restaura un respaldo JSON de Commit en este hogar. Lo que ya existe no se duplica.",
+      "readOnly": "Tu rol en este hogar es de solo lectura: no puedes importar datos.",
+      "choose": "Elegir archivo JSON",
+      "summary": "Respaldo del {{date}} ({{app}}):",
+      "howItWorks": "Se crea lo que falta y se omite lo que ya existe (puedes importar el mismo archivo más de una vez). Las categorías del sistema y el presupuesto de cada mes se combinan con los que ya tienes.",
+      "button": "Importar",
+      "cancel": "Cancelar",
+      "done": "Listo: {{inserted}} registros importados, {{skipped}} ya existían.",
+      "reload": "Ver los datos importados",
+      "errors": {
+        "onlyJson": "Solo se pueden importar archivos JSON exportados desde Commit.",
+        "not-json": "El archivo no es un JSON válido.",
+        "not-commit": "El archivo no es un respaldo de Commit.",
+        "version": "Este respaldo es de una versión de Commit que esta app todavía no entiende.",
+        "failed": "La importación se interrumpió. Puedes volver a intentarlo: lo ya importado no se duplica."
+      }
+    },
+    "tables": {
+      "accounts": "Cuentas",
+      "credit_cards": "Tarjetas de crédito",
+      "credit_card_statements": "Resúmenes de tarjeta",
+      "categories": "Categorías",
+      "assets": "Activos de inversión",
+      "manual_asset_prices": "Precios manuales",
+      "household_exchange_rates": "Cotizaciones propias",
+      "recurring_rules": "Recurrentes",
+      "transactions": "Movimientos",
+      "transaction_splits": "Gastos divididos",
+      "budgets": "Presupuestos",
+      "budget_items": "Partidas de presupuesto",
+      "debts": "Deudas",
+      "debt_payments": "Pagos de deudas",
+      "installment_plans": "Compras en cuotas",
+      "card_installments": "Cuotas",
+      "savings_goals": "Metas de ahorro",
+      "goal_contributions": "Aportes a metas",
+      "investment_transactions": "Operaciones de inversión",
+      "fixed_term_deposits": "Plazos fijos",
+      "financial_health_scores": "Puntajes de salud financiera",
+      "milestone_completions": "Logros",
+      "net_worth_snapshots": "Patrimonio (historial)",
+      "reminders": "Recordatorios"
+    },
+    "report": {
+      "title": "Commit · Tus datos",
+      "generated": "Generado",
+      "period": "Período",
+      "income": "Ingresos",
+      "expense": "Gastos",
+      "balance": "Diferencia",
+      "byCategory": "Gastos por categoría",
+      "noExpenses": "Todavía no hay gastos registrados.",
+      "accounts": "Cuentas",
+      "transactions": "Movimientos",
+      "columns": {
+        "date": "Fecha",
+        "type": "Tipo",
+        "account": "Cuenta",
+        "category": "Categoría",
+        "description": "Descripción",
+        "amount": "Monto",
+        "currency": "Moneda",
+        "name": "Nombre"
+      },
+      "summary": "Resumen",
+      "records": "Registros por tabla",
+      "privacy": "Datos personales sin cifrar: guárdalo en un lugar seguro",
+      "uncategorized": "Sin categoría",
+      "other": "Otros"
+    }
   }
 }

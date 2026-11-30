@@ -11,7 +11,7 @@ test('cotizaciones: manual con prioridad, patrimonio neto consolidado y presupue
   });
   await page.getByRole('link', { name: 'Cuentas' }).click();
   await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '1,000,000' });
-  await createAccount(page, { name: 'Dólares', type: 'Caja de ahorro', currency: 'USD · Dólar estadounidense', initial: '1,000' });
+  await createAccount(page, { name: 'Dólares', type: 'Cuenta de ahorros', currency: 'USD · Dólar estadounidense', initial: '1,000' });
   await createAccount(page, { name: 'Visa', type: 'Tarjeta de crédito', initial: '200,000', label: 'Deuda actual' });
 
   // Cotización propia: 1 USD = $1.500 (MEP)
