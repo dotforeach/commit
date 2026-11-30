@@ -1271,6 +1271,12 @@
       "system": "Igual que el sistema",
       "light": "Claro",
       "dark": "Oscuro"
+    },
+    "install": {
+      "title": "App en tu celular",
+      "body": "Instala Commit en tu pantalla de inicio: se abre como una app, a pantalla completa.",
+      "installed": "Commit está instalada en este dispositivo.",
+      "unsupported": "Para instalarla, abre Commit en Chrome (Android o computadora) o en Safari (iPhone)."
     }
   },
   "offline": "Sin conexión: estás viendo tus datos guardados en este dispositivo (solo lectura).",
@@ -1970,5 +1976,18 @@
     "waking": "Despertando el servidor…",
     "wakingHint": "No es un error: si nadie usó Commit en un rato, el servidor tarda hasta 30 segundos en despertar. No cierres la app.",
     "tip": "Mientras tanto, un consejo"
+  },
+  "install": {
+    "button": "Instalar Commit",
+    "ios": {
+      "share": "Toca el botón Compartir de Safari",
+      "add": "Elige «Agregar a inicio»",
+      "confirm": "Toca «Agregar»: Commit queda en tu pantalla de inicio"
+    },
+    "card": {
+      "title": "Lleva Commit en tu pantalla de inicio",
+      "body": "Instálala como app: se abre a pantalla completa, más rápido y funciona sin conexión para consultar.",
+      "dismiss": "No mostrar más"
+    }
   }
 }

@@ -1,3 +1,5 @@
+import { InstallButton } from '../../shared/install-button';
+import { InstallService } from '../../core/install/install.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { WhatsappCard } from '../receipts/whatsapp-card';
 import { AccountSecurityCard } from './account-security-card';
@@ -15,7 +17,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [AccountSecurityCard, WhatsappCard, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule],
+  imports: [InstallButton, AccountSecurityCard, WhatsappCard, RouterLink, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule],
   template: `
     <ng-container *transloco="let t; prefix: 'settings'">
       <section class="page">
@@ -36,6 +38,22 @@ import { MatFormFieldModule } from '@angular/material/form-field';
               <p class="meta" role="status">{{ t('push.' + key) }}</p>
             }
             <p class="meta">{{ t('push.privacy') }}</p>
+          </mat-card-content>
+        </mat-card>
+        <mat-card appearance="outlined" class="block" data-testid="settings-install">
+          <mat-card-header>
+            <mat-icon mat-card-avatar fontSet="material-symbols-outlined" aria-hidden="true">install_mobile</mat-icon>
+            <mat-card-title>{{ t('install.title') }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            @if (install.installed()) {
+              <p data-testid="install-installed">✓ {{ t('install.installed') }}</p>
+            } @else if (install.mode()) {
+              <p>{{ t('install.body') }}</p>
+              <app-install-button style="flat" />
+            } @else {
+              <p class="meta" data-testid="install-unsupported">{{ t('install.unsupported') }}</p>
+            }
           </mat-card-content>
         </mat-card>
         <app-account-security-card />
@@ -90,6 +108,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
   `,
 })
 export class SettingsPage {
+  readonly install = inject(InstallService);
   readonly theme = inject(ThemeService);
   readonly notifications = inject(NotificationsService);
   readonly autoLock = inject(AutoLockService);

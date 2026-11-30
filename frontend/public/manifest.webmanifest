@@ -69,5 +69,82 @@
   "lang": "es-PA",
   "theme_color": "#005cbb",
   "background_color": "#ffffff",
-  "description": "Finanzas personales de 0 a 100, pensadas para Panamá."
+  "description": "Finanzas personales de 0 a 100, pensadas para Panamá.",
+  "id": "/",
+  "categories": [
+    "finance",
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Movimientos",
+      "short_name": "Movimientos",
+      "description": "Registrar o revisar tus movimientos",
+      "url": "/movimientos",
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Plan mágico",
+      "short_name": "Plan",
+      "description": "Qué pagar primero y cuánto ahorrar",
+      "url": "/plan",
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Calculadora de impuestos",
+      "short_name": "Impuestos",
+      "description": "Tu salario neto en Panamá",
+      "url": "/herramientas/impuestos",
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/inicio-celular.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Commit: tus finanzas de 0 a 100, cifradas en tu dispositivo"
+    },
+    {
+      "src": "screenshots/impuestos-celular.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Calculadora de impuestos de Panamá"
+    },
+    {
+      "src": "screenshots/aprende-celular.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Aprende: 45 artículos con mini quiz y progreso"
+    },
+    {
+      "src": "screenshots/inicio-escritorio.png",
+      "sizes": "2560x1600",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Commit en la computadora"
+    }
+  ]
 }
