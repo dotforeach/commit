@@ -34,7 +34,7 @@
                     "maxLength": 80
                   },
                   "locale": {
-                    "default": "es-AR",
+                    "default": "es-PA",
                     "type": "string",
                     "maxLength": 10
                   },
@@ -315,6 +315,311 @@
         ]
       }
     },
+    "/api/auth/verify-email": {
+      "post": {
+        "operationId": "AccountPublicController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccountPublic"
+        ]
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "operationId": "AccountPublicController_forgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccountPublic"
+        ]
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "operationId": "AccountPublicController_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 200
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccountPublic"
+        ]
+      }
+    },
+    "/api/auth/confirm-email": {
+      "post": {
+        "operationId": "AccountPublicController_confirmEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccountPublic"
+        ]
+      }
+    },
+    "/api/me/email/verification": {
+      "post": {
+        "operationId": "AccountController_resend",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/me/password": {
+      "put": {
+        "operationId": "AccountController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/me/email": {
+      "post": {
+        "operationId": "AccountController_changeEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "newEmail": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": [
+                  "password",
+                  "newEmail"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/me/sessions/revoke-all": {
+      "post": {
+        "operationId": "AccountController_revokeAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "operationId": "AccountController_deleteAccount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "enum": [
+                      "ELIMINAR"
+                    ]
+                  }
+                },
+                "required": [
+                  "password",
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Account"
+        ]
+      },
+      "get": {
+        "operationId": "MeController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/api/me/keys": {
       "put": {
         "operationId": "MeController_updateKeys",
@@ -418,20 +723,6 @@
         },
         "responses": {
           "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Me"
-        ]
-      }
-    },
-    "/api/me": {
-      "get": {
-        "operationId": "MeController_me",
-        "parameters": [],
-        "responses": {
-          "200": {
             "description": ""
           }
         },
@@ -5100,6 +5391,497 @@
         },
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/api/me/whatsapp": {
+      "get": {
+        "operationId": "ReceiptsController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      },
+      "delete": {
+        "operationId": "ReceiptsController_unlink",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/whatsapp/link-code": {
+      "post": {
+        "operationId": "ReceiptsController_linkCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "consent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/receipts": {
+      "get": {
+        "operationId": "ReceiptsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/receipts/{id}": {
+      "delete": {
+        "operationId": "ReceiptsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/receipts/upload": {
+      "post": {
+        "operationId": "ReceiptsController_upload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/subscription": {
+      "get": {
+        "operationId": "ReceiptsController_subscription",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/subscription/checkout": {
+      "post": {
+        "operationId": "ReceiptsController_checkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "MONTHLY",
+                      "YEARLY"
+                    ]
+                  }
+                },
+                "required": [
+                  "plan"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/subscription/dev-activate": {
+      "post": {
+        "operationId": "ReceiptsController_devActivate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "MONTHLY",
+                      "YEARLY"
+                    ]
+                  }
+                },
+                "required": [
+                  "plan"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/me/receipts/dev-sample": {
+      "post": {
+        "operationId": "ReceiptsController_devSample",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "documentType": {
+                    "type": "string",
+                    "enum": [
+                      "purchase",
+                      "loan_payment",
+                      "card_statement",
+                      "bill",
+                      "other"
+                    ]
+                  },
+                  "merchant": {
+                    "nullable": true,
+                    "description": "Nombre comercial del comercio o entidad",
+                    "type": "string"
+                  },
+                  "date": {
+                    "nullable": true,
+                    "description": "Fecha del documento, AAAA-MM-DD",
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "total": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+                    "description": "Monto como decimal con punto, sin símbolo ni separador de miles. Ej.: \"1234.50\""
+                  },
+                  "currency": {
+                    "nullable": true,
+                    "description": "ISO 4217. En Panamá, USD (el balboa B/. equivale a USD)",
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "tax": {
+                    "nullable": true,
+                    "description": "ITBMS u otro impuesto incluido",
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "paymentMethod": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "debit_card",
+                      "credit_card",
+                      "transfer",
+                      "digital_wallet",
+                      "other"
+                    ]
+                  },
+                  "cardLast4": {
+                    "nullable": true,
+                    "description": "Últimos 4 dígitos de la tarjeta, si aparecen",
+                    "type": "string",
+                    "pattern": "^\\d{4}$"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "groceries",
+                      "restaurants",
+                      "transport",
+                      "fuel",
+                      "utilities",
+                      "rent",
+                      "health",
+                      "education",
+                      "entertainment",
+                      "subscriptions",
+                      "shopping",
+                      "travel",
+                      "insurance",
+                      "taxes",
+                      "debt_payment",
+                      "other"
+                    ]
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "nullable": true,
+                          "type": "string",
+                          "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+                          "description": "Monto como decimal con punto, sin símbolo ni separador de miles. Ej.: \"1234.50\""
+                        }
+                      },
+                      "required": [
+                        "description",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "statement": {
+                    "nullable": true,
+                    "description": "Solo si es un estado de cuenta de tarjeta o préstamo",
+                    "type": "object",
+                    "properties": {
+                      "totalDue": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+                        "description": "Monto como decimal con punto, sin símbolo ni separador de miles. Ej.: \"1234.50\""
+                      },
+                      "minimumPayment": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+                        "description": "Monto como decimal con punto, sin símbolo ni separador de miles. Ej.: \"1234.50\""
+                      },
+                      "dueDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      }
+                    },
+                    "required": [
+                      "totalDue",
+                      "minimumPayment",
+                      "dueDate"
+                    ]
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Qué tan seguro estás de los datos principales (total, fecha, comercio)"
+                  },
+                  "notes": {
+                    "nullable": true,
+                    "description": "Algo que la persona deba revisar, en español y en una frase",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "documentType",
+                  "merchant",
+                  "date",
+                  "total",
+                  "currency",
+                  "tax",
+                  "paymentMethod",
+                  "cardLast4",
+                  "category",
+                  "items",
+                  "statement",
+                  "confidence",
+                  "notes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/webhooks/whatsapp": {
+      "get": {
+        "operationId": "WhatsappWebhookController_verify",
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WhatsappWebhook"
+        ]
+      },
+      "post": {
+        "operationId": "WhatsappWebhookController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WhatsappWebhook"
+        ]
+      }
+    },
+    "/api/status": {
+      "get": {
+        "operationId": "StatusController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Status"
+        ]
+      }
+    },
+    "/api/me/learning": {
+      "get": {
+        "operationId": "LearningController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Learning"
+        ]
+      },
+      "put": {
+        "operationId": "LearningController_put",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sealed": {
+                    "type": "string",
+                    "format": "base64",
+                    "contentEncoding": "base64",
+                    "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+                  }
+                },
+                "required": [
+                  "sealed"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Learning"
         ]
       }
     }

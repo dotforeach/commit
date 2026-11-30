@@ -186,3 +186,13 @@
     a { color: var(--mat-sys-primary); white-space: nowrap; }
   }
 }
+
+.progress {
+  margin: 0 0 20px; padding: 16px; border-radius: 16px; background: var(--mat-sys-surface-container-low);
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h3 { margin: 0; font: var(--mat-sys-title-medium); }
+  .bar { height: 10px; margin: 10px 0 6px; border-radius: 5px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
+  .bar span { display: block; height: 100%; border-radius: 5px; background: var(--mat-sys-primary); transition: width 0.4s ease; }
+  .meta { margin: 0; }
+}
+.badge.done { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }

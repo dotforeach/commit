@@ -5,10 +5,21 @@
       <p class="subtitle">{{ t('subtitle') }}</p>
     </header>
 
+    <section class="progress" aria-labelledby="progress-title" data-testid="learn-progress">
+      <div class="progress-head">
+        <h3 id="progress-title">{{ t('progress.title') }}</h3>
+        <span data-testid="learn-progress-count">{{ t('progress.count', { done: totals().all.done, total: totals().all.total }) }}</span>
+      </div>
+      <div class="bar" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="t('progress.title')">
+        <span [style.width.%]="percent()"></span>
+      </div>
+      <p class="meta">{{ totals().all.done === totals().all.total ? t('progress.allDone') : t('progress.hint') }}</p>
+    </section>
+
     <div class="filters">
       <mat-chip-listbox [attr.aria-label]="t('topicLabel')" [value]="topic()" (change)="topic.set($event.value ?? null)">
         @for (tp of topics; track tp) {
-          <mat-chip-option [value]="tp">{{ t('topics.' + tp) }}</mat-chip-option>
+          <mat-chip-option [value]="tp">{{ t('topics.' + tp) }} · {{ totals().byTopic[tp].done }}/{{ totals().byTopic[tp].total }}</mat-chip-option>
         }
       </mat-chip-listbox>
       <mat-chip-listbox [attr.aria-label]="t('levelLabel')" [value]="level()" (change)="level.set($event.value ?? null)">
@@ -25,6 +36,9 @@
             <span class="badges">
               <span class="badge level-{{ a.level }}">{{ t('levels.' + a.level) }}</span>
               <span class="badge">{{ t('topics.' + a.topic) }}</span>
+              @if (progress.completed().has(a.slug)) {
+                <span class="badge done" data-testid="article-done">✓ {{ t('progress.done') }}</span>
+              }
               @if (a.region === 'AR') {
                 <span class="badge region">{{ t('regionAR') }}</span>
               }
