@@ -143,10 +143,7 @@ export class TaxPage {
   readonly to = signal('2,000');
   readonly step = signal(100);
   readonly period = signal<PayPeriod>('monthly');
-  private readonly monthlyRows = computed(() => salaryTable(num(this.from()), num(this.to()), this.step(), this.rates()));
-  readonly rows = computed(() => this.monthlyRows().map((r) => toPeriod(r, this.period())));
-  readonly truncated = computed(() => {
-    const expected = Math.floor((num(this.to()) - num(this.from())) / this.step()) + 1;
-    return expected > MAX_ROWS;
-  });
+  private readonly table = computed(() => salaryTable(num(this.from()), num(this.to()), this.step(), this.rates()));
+  readonly rows = computed(() => this.table().rows.map((r) => toPeriod(r, this.period())));
+  readonly truncated = computed(() => this.table().truncated);
 }

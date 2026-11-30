@@ -90,10 +90,17 @@ export function toPeriod(b: SalaryBreakdown, period: PayPeriod): SalaryBreakdown
 /** Máximo de filas de la tabla (evita rangos absurdos). */
 export const MAX_ROWS = 200;
 
+export interface SalaryTable {
+  rows: SalaryBreakdown[];
+  /** El rango tenía más de MAX_ROWS filas y se cortó. */
+  truncated: boolean;
+}
+
 /** Tabla de salarios mensuales desde `from` hasta `to` (inclusive) cada `step`. */
-export function salaryTable(from: number, to: number, step: number, rates: TaxRates = PANAMA_TAX): SalaryBreakdown[] {
-  if (!(step > 0) || !(from >= 0) || !(to >= from)) return [];
+export function salaryTable(from: number, to: number, step: number, rates: TaxRates = PANAMA_TAX): SalaryTable {
+  if (!(step > 0) || !(from >= 0) || !(to >= from)) return { rows: [], truncated: false };
   const rows: SalaryBreakdown[] = [];
-  for (let s = from; s <= to + 1e-9 && rows.length < MAX_ROWS; s = round2(s + step)) rows.push(salaryBreakdown(s, rates));
-  return rows;
+  let s = from;
+  for (; s <= to + 1e-9 && rows.length < MAX_ROWS; s = round2(s + step)) rows.push(salaryBreakdown(s, rates));
+  return { rows, truncated: s <= to + 1e-9 };
 }

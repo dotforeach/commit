@@ -1,11 +1,11 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { resolveProvider } from '../receipts/extractor.service.js';
 import type { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Env } from '../config/env.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { aiSettings } from '../receipts/ai-provider.js';
 import { REDIS } from '../redis/redis.constants.js';
 
 export type NodeState = 'up' | 'down' | 'disabled' | 'configured';
@@ -104,14 +104,23 @@ export class StatusService {
       { id: 'queues', ...queues },
       { id: 'ocr', ...ocr },
       { id: 'whatsapp', state: whatsapp ? 'configured' : 'disabled', latencyMs: null, details: { number: get('WHATSAPP_DISPLAY_NUMBER') || null } },
-      (() => {
-        const provider = resolveProvider(get('AI_PROVIDER') as 'auto' | 'anthropic' | 'openrouter', { anthropic: get('ANTHROPIC_API_KEY'), openrouter: get('OPENROUTER_API_KEY') });
-        const model = provider === 'openrouter' ? get('OPENROUTER_MODEL') : provider === 'anthropic' ? get('EXTRACTION_MODEL') : null;
-        return { id: 'ai', state: provider ? 'configured' : 'disabled', latencyMs: null, details: { provider, model } } as const;
-      })(),
+      this.aiNode(),
       { id: 'rates', ...rates, state: rates.state === 'up' && Object.keys(rates.details).length === 0 ? 'disabled' : rates.state },
       { id: 'push', state: get('VAPID_PUBLIC_KEY') ? 'configured' : 'disabled', latencyMs: null, details: {} },
     ];
     return { generatedAt: new Date().toISOString(), nodes };
+  }
+
+  /** IA de los comprobantes: proveedor y modelo activos (no se le hacen llamadas de prueba). */
+  private aiNode(): StatusNode {
+    const get = <K extends keyof Env>(k: K) => this.config.get(k, { infer: true });
+    const { provider, model } = aiSettings({
+      AI_PROVIDER: get('AI_PROVIDER'),
+      ANTHROPIC_API_KEY: get('ANTHROPIC_API_KEY'),
+      OPENROUTER_API_KEY: get('OPENROUTER_API_KEY'),
+      EXTRACTION_MODEL: get('EXTRACTION_MODEL'),
+      OPENROUTER_MODEL: get('OPENROUTER_MODEL'),
+    });
+    return { id: 'ai', state: provider ? 'configured' : 'disabled', latencyMs: null, details: { provider, model } };
   }
 }

@@ -1,5 +1,5 @@
 import { buildRequest, openRouterExtract, OPENROUTER_URL, parseResponse, receiptJsonSchema } from './openrouter.client.js';
-import { resolveProvider } from './extractor.service.js';
+import { aiSettings, resolveProvider } from './ai-provider.js';
 
 const valid = {
   documentType: 'purchase',
@@ -79,5 +79,14 @@ describe('elección de proveedor', () => {
   it('forzado: solo si está su clave', () => {
     expect(resolveProvider('openrouter', both)).toBe('openrouter');
     expect(resolveProvider('anthropic', { anthropic: '', openrouter: 'sk-or' })).toBeNull();
+  });
+});
+
+describe('proveedor y modelo activos', () => {
+  const env = { AI_PROVIDER: 'auto' as const, ANTHROPIC_API_KEY: '', OPENROUTER_API_KEY: 'sk-or', EXTRACTION_MODEL: 'claude-opus-5-5', OPENROUTER_MODEL: 'anthropic/claude-opus-5.5' };
+  it('cada proveedor con su modelo', () => {
+    expect(aiSettings(env)).toEqual({ provider: 'openrouter', model: 'anthropic/claude-opus-5.5' });
+    expect(aiSettings({ ...env, ANTHROPIC_API_KEY: 'sk-ant' })).toEqual({ provider: 'anthropic', model: 'claude-opus-5-5' });
+    expect(aiSettings({ ...env, OPENROUTER_API_KEY: '' })).toEqual({ provider: null, model: null });
   });
 });
