@@ -12,10 +12,10 @@ test('landing y Aprende: públicas, navegables y adaptadas al celular', async ({
   // Aprendé sin cuenta: filtros y lectura
   await page.getByRole('link', { name: 'Ver todas' }).click();
   await expect(page).toHaveURL(/\/aprende$/);
-  await expect(page.locator('[data-article]')).toHaveCount(25);
+  await expect(page.locator('[data-article]')).toHaveCount(45);
   await page.getByRole('option', { name: 'Pareja y familia' }).click();
   await page.getByRole('option', { name: 'Avanzado' }).click();
-  await expect(page.locator('[data-article]')).toHaveCount(2);
+  await expect(page.locator('[data-article]')).toHaveCount(3);
   await page.locator('[data-article="comprar-casa-hipoteca"]').click();
   await expect(page.getByTestId('article-title')).toContainText('Comprar casa');
   await expect(page).toHaveTitle(/Comprar casa.*Commit/);

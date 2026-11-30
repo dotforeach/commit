@@ -84,14 +84,14 @@ test('de 0 a 100: onboarding, puntaje, nivel, tips y lo que dejó armado', async
     await dialog.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.locator(`li[data-tx="Gasto ${i}"]`)).toBeVisible();
   }
-  await page.getByRole('link', { name: 'Mi progreso' }).click();
+  await page.getByRole('link', { name: 'Mi progreso', exact: true }).click();
   await expect(page.getByText('¡Subiste de nivel! Completaste «Empezar»')).toBeVisible();
   await expect(page.locator('li[data-level="start"]')).toHaveClass(/done/);
   await expect(page.locator('li[data-level="control"]')).toHaveClass(/current/);
   // Al volver no se repite el festejo (el logro ya está guardado)
   await expect(page.getByText('¡Subiste de nivel!')).toHaveCount(0, { timeout: 10_000 });
   await page.getByRole('link', { name: 'Inicio' }).click();
-  await page.getByRole('link', { name: 'Mi progreso' }).click();
+  await page.getByRole('link', { name: 'Mi progreso', exact: true }).click();
   await expect(page.locator('li[data-level="control"]')).toHaveClass(/current/);
   await page.waitForTimeout(1500);
   await expect(page.getByText('¡Subiste de nivel!')).toHaveCount(0);

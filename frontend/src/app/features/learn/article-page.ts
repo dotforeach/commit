@@ -9,10 +9,12 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../core/auth/auth.service';
 import { readingMinutes } from './article.model';
 import { ARTICLES, articleBySlug } from './articles';
+import { ArticleQuiz } from './article-quiz';
+import { quizFor } from './quizzes';
 
 @Component({
   selector: 'app-article-page',
-  imports: [RouterLink, TranslocoDirective, MatButtonModule, MatIconModule],
+  imports: [RouterLink, TranslocoDirective, MatButtonModule, MatIconModule, ArticleQuiz],
   templateUrl: './article-page.html',
   styleUrl: './learn.scss',
 })
@@ -20,6 +22,7 @@ export class ArticlePage {
   readonly slug = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('slug') ?? '')), { initialValue: '' });
   readonly auth = inject(AuthService);
   readonly article = computed(() => articleBySlug(this.slug()) ?? null);
+  readonly quiz = computed(() => quizFor(this.slug()));
   readonly minutes = computed(() => (this.article() ? readingMinutes(this.article()!) : 0));
   /** Del mismo tema, primero los del nivel siguiente. */
   readonly related = computed(() => {

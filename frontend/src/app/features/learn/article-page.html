@@ -46,6 +46,10 @@
 
       <p class="meta disclaimer">{{ t('disclaimer') }}</p>
 
+      @if (quiz().length) {
+        <app-article-quiz [slug]="slug()" [questions]="quiz()" />
+      }
+
       @if (!auth.isAuthenticated()) {
         <aside class="cta">
           <p>{{ t('cta') }}</p>

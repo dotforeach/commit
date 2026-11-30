@@ -188,6 +188,7 @@ export class AccountService {
       await tx.householdMember.deleteMany({ where: { userId } });
       await Promise.all([
         tx.whatsappLink.deleteMany({ where: { userId } }),
+        tx.learningProgress.deleteMany({ where: { userId } }),
         tx.receiptInboxItem.deleteMany({ where: { userId } }),
         tx.receiptEvent.deleteMany({ where: { userId } }),
         tx.subscription.deleteMany({ where: { userId } }),

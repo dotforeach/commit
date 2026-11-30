@@ -1365,7 +1365,23 @@
     "ctaButton": "Crear cuenta gratis",
     "disclaimer": "Contenido educativo general, no asesoramiento financiero, legal ni impositivo. Montos, tasas y normas pueden cambiar: verifica los valores vigentes con las entidades oficiales o un profesional.",
     "tipsTitle": "Consejos rápidos",
-    "tipMore": "Leer más"
+    "tipMore": "Leer más",
+    "progress": {
+      "title": "Tu progreso",
+      "count": "{{done}} de {{total}} artículos",
+      "hint": "Completa un artículo respondiendo bien su mini quiz al final.",
+      "allDone": "¡Completaste todos los artículos! 🎉",
+      "done": "Completado"
+    },
+    "quiz": {
+      "title": "Pon a prueba lo que aprendiste",
+      "lead": "Responde bien las {{n}} preguntas para completar este artículo.",
+      "check": "Revisar respuestas",
+      "passed": "¡Bien! Completaste este artículo.",
+      "failed": "Acertaste {{right}} de {{n}}. Lee las explicaciones e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo",
+      "alreadyDone": "Ya completaste este artículo. Puedes repasar el quiz cuando quieras."
+    }
   },
   "landing": {
     "hero": {

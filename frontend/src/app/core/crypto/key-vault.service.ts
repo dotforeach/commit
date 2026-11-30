@@ -83,6 +83,12 @@ export class KeyVaultService {
     await persistIdentity(identity);
   }
 
+  /** Sella algo para mí (solo mi clave privada lo abre), p. ej. el progreso de Aprende que se guarda en el servidor. */
+  async sealForMe(data: Uint8Array): Promise<Uint8Array> {
+    const identity = this.requireIdentity();
+    return (await getSodium()).crypto_box_seal(data, identity.boxPublicKey);
+  }
+
   /** Abre algo sellado para mí con crypto_box_seal (p. ej. un comprobante procesado en el servidor). */
   async openSealed(sealed: Uint8Array): Promise<Uint8Array> {
     const identity = this.requireIdentity();

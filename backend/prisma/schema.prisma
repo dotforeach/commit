@@ -60,6 +60,7 @@ model User {
   pushSubscriptions   PushSubscription[]
   whatsappLink        WhatsappLink?
   receiptInbox        ReceiptInboxItem[]
+  learningProgress    LearningProgress?
   receiptEvents       ReceiptEvent[]
   subscription        Subscription?
   accountTokens       AccountToken[]
@@ -1164,4 +1165,16 @@ model KnownDevice {
 
   @@unique([userId, deviceHash])
   @@map("known_devices")
+}
+
+/// Progreso de Aprende (artículos completados), SELLADO con la clave pública del propio usuario
+/// (crypto_box_seal): el servidor no sabe qué leyó. Una fila por usuario; el navegador une
+/// (conjunto de artículos) lo local y lo guardado antes de reescribirla.
+model LearningProgress {
+  userId    String   @id @db.Uuid
+  sealed    Bytes
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("learning_progress")
 }

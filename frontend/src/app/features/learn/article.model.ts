@@ -1,4 +1,4 @@
-/** Artículos de "Aprendé": contenido estático, sin backend ni seguimiento de lectura. */
+/** Artículos de "Aprende": contenido estático. El progreso (quiz aprobado) lo lleva LearningProgress. */
 export type Level = 'basico' | 'intermedio' | 'avanzado';
 export type Topic = 'personal' | 'deudas' | 'pareja' | 'inversion';
 
@@ -20,6 +20,19 @@ export interface Article {
   region?: 'AR';
   blocks: Block[];
 }
+
+/** Pregunta de selección del quiz de un artículo. */
+export interface QuizQuestion {
+  q: string;
+  options: string[];
+  /** Índice de la opción correcta. */
+  answer: number;
+  /** Por qué es la correcta (se muestra al responder). */
+  why: string;
+}
+
+/** Para completar un artículo hay que acertar todas las preguntas de su quiz. */
+export const QUIZ_LENGTH = 3;
 
 export const LEVELS: Level[] = ['basico', 'intermedio', 'avanzado'];
 export const TOPICS: Topic[] = ['personal', 'deudas', 'pareja', 'inversion'];
