@@ -99,7 +99,10 @@ export class RecurringService {
   /** Pausar o reanudar. Al reanudar se retoma desde hoy. */
   async setActive(rule: RecurringRule, active: boolean): Promise<void> {
     const draft: RuleDraft = { ...rule, active };
-    const nextRunOn = active ? firstOnOrAfter(scheduleOf(rule), todayIso()) : rule.nextRunOn;
+    // Al reanudar no se cargan los meses pausados (retoma desde hoy), pero tampoco se vuelve
+    // atrás: si la de hoy ya se registró, el próximo sigue siendo el que estaba (sin duplicar).
+    const fromToday = firstOnOrAfter(scheduleOf(rule), todayIso());
+    const nextRunOn = active ? (fromToday > rule.nextRunOn ? fromToday : rule.nextRunOn) : rule.nextRunOn;
     const body = { expectedRevision: rule.revision, ...(await this.encrypt(rule.id, draft, nextRunOn)) };
     this.upsert(await this.decrypt(await firstValueFrom(this.http.put<RuleDto>(`${this.base()}/${rule.id}`, body))));
   }
