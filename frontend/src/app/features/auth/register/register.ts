@@ -1,4 +1,5 @@
 import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
+import { normalizeUsername, usernameAvailable, usernameFormat } from '../../../shared/username';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RegistrationService } from '../../../core/auth/registration.service';
@@ -64,6 +65,7 @@ export class Register {
   readonly account = this.fb.group(
     {
       displayName: ['', [Validators.required, Validators.maxLength(80)]],
+      username: ['', { validators: [usernameFormat()], asyncValidators: [usernameAvailable(inject(HttpClient))], updateOn: 'change' as const }],
       email: ['', [Validators.required, Validators.email]],
       baseCurrency: ['USD', Validators.required],
       password: ['', [Validators.required, Validators.minLength(10)]],
@@ -112,9 +114,10 @@ export class Register {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const { displayName, email, password, baseCurrency } = this.account.getRawValue();
+      const { displayName, username, email, password, baseCurrency } = this.account.getRawValue();
       await this.registration.register({
         displayName: displayName.trim(),
+        username: normalizeUsername(username ?? '') || undefined,
         email: email.trim(),
         password,
         baseCurrency,
@@ -125,7 +128,7 @@ export class Register {
     } catch (e) {
       this.error.set(
         e instanceof HttpErrorResponse && e.status === 409
-          ? 'errors.emailTaken'
+          ? /usuario/i.test(String(e.error?.message ?? '')) ? 'errors.usernameTaken' : 'errors.emailTaken'
           : e instanceof HttpErrorResponse && e.status === 429
             ? 'errors.tooManyAttempts'
             : 'errors.generic',

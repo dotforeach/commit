@@ -1,3 +1,4 @@
+import { isUniqueUsernameViolation } from '../users/username.js';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { Prisma } from '../generated/prisma/client.js';
@@ -53,6 +54,7 @@ export class AuthService {
             email: input.email,
             passwordHash,
             displayName: input.displayName,
+            username: input.username ?? null,
             locale: input.locale,
             timezone: input.timezone,
           },
@@ -101,6 +103,7 @@ export class AuthService {
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (isUniqueUsernameViolation(error)) throw new ConflictException('Ese nombre de usuario ya está en uso');
         if (error.code === 'P2002') throw new ConflictException('Ya existe una cuenta con ese email');
         if (error.code === 'P2003') throw new BadRequestException('Moneda base desconocida');
       }

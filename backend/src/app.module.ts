@@ -6,6 +6,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
 import { StatusModule } from './status/status.module.js';
 import { LearningModule } from './learning/learning.controller.js';
+import { MessagesModule } from './messages/messages.controller.js';
 import { BackupModule } from './backup/backup.controller.js';
 import { ProgressModule } from './progress/progress.js';
 import { RatesModule } from './rates/rates.module.js';
@@ -73,6 +74,7 @@ import { RedisModule } from './redis/redis.module.js';
     StatusModule,
     LearningModule,
     BackupModule,
+    MessagesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

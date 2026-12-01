@@ -14,6 +14,7 @@ import { KeyVaultService } from './core/crypto/key-vault.service';
 import { APP_VERSION } from './core/version';
 import { ThemeService } from './core/theme/theme.service';
 import { OfflineCacheService } from './core/offline/offline-cache.service';
+import { MessagesLink } from './features/messages/messages-link';
 import { NotificationsBell } from './features/notifications/notifications-bell';
 import { BackendWake } from './core/net/wake-retry.interceptor';
 import { AppUpdateService } from './core/update/app-update.service';
@@ -46,7 +47,7 @@ const NAV: NavItem[] = [
 
 @Component({
   host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule, NotificationsBell, TranslocoDirective],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule, NotificationsBell, MessagesLink, TranslocoDirective],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

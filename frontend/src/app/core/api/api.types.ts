@@ -10,6 +10,8 @@ export interface MeResponse {
     id: string;
     email: string;
     displayName: string;
+    username: string | null;
+    discoverable: boolean;
     locale: string;
     timezone: string;
     defaultHouseholdId: string | null;

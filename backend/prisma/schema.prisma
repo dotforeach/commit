@@ -34,6 +34,10 @@ model User {
   email                 String    @unique @db.Citext
   passwordHash          String // contraseña de LOGIN (scrypt, @nestjs/authentication)
   displayName           String // visible para los miembros de sus hogares
+  /// Nombre de usuario único (@ana_p): 3-20 caracteres, minúsculas, números, _ y . Sin distinguir mayúsculas.
+  username              String?   @unique @db.Citext
+  /// Aparece en las búsquedas de usuarios (al invitar). Por defecto sí; se puede ocultar en Ajustes.
+  discoverable          Boolean   @default(true)
   locale                String    @default("es-PA")
   timezone              String    @default("America/Panama")
   defaultHouseholdId    String?   @db.Uuid
@@ -51,6 +55,10 @@ model User {
   memberKeys          HouseholdMemberKey[]  @relation("MemberKeyRecipient")
   memberKeysWrapped   HouseholdMemberKey[]  @relation("MemberKeyWrapper")
   invitationsSent     HouseholdInvitation[] @relation("InvitationInviter")
+  invitationsReceived HouseholdInvitation[] @relation("InvitationInvitee")
+  messagesSent        Message[]             @relation("MessageSender")
+  messagesReceived    Message[]             @relation("MessageRecipient")
+  conversationReads   ConversationRead[]
   ownedAccounts       Account[]             @relation("AccountOwner")
   transactionsCreated Transaction[]         @relation("TransactionCreator")
   transactionSplits   TransactionSplit[]
@@ -123,6 +131,8 @@ model Household {
   keys              HouseholdKey[]
   members           HouseholdMember[]
   invitations       HouseholdInvitation[]
+  messages          Message[]
+  conversationReads ConversationRead[]
   defaultForUsers   User[]                  @relation("UserDefaultHousehold")
   accounts          Account[]
   categories        Category[]
@@ -203,6 +213,8 @@ model HouseholdInvitation {
   role        HouseholdRole
   tokenHash   String        @unique
   invitedById String        @db.Uuid
+  /// Invitación dirigida a un usuario (por su @usuario): la acepta desde la app, sin link.
+  invitedUserId String?     @db.Uuid
   expiresAt   DateTime      @db.Timestamptz
   acceptedAt  DateTime?     @db.Timestamptz
   revokedAt   DateTime?     @db.Timestamptz
@@ -210,9 +222,11 @@ model HouseholdInvitation {
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   invitedBy User      @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+  invitedUser User?   @relation("InvitationInvitee", fields: [invitedUserId], references: [id], onDelete: Cascade)
 
   @@index([householdId])
   @@index([email])
+  @@index([invitedUserId])
   @@map("household_invitations")
 }
 
@@ -1177,4 +1191,47 @@ model LearningProgress {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("learning_progress")
+}
+
+enum MessageKind {
+  HOUSEHOLD // chat del hogar: cifrado con la clave del hogar
+  DIRECT // privado entre dos miembros: cifrado con crypto_box (claves de las dos personas)
+}
+
+/// Mensaje entre miembros de un hogar. El contenido (`payload`) va CIFRADO en el navegador:
+/// el servidor no puede leerlo. El ID lo genera el navegador (dato asociado del cifrado).
+model Message {
+  id          String      @id @db.Uuid
+  householdId String      @db.Uuid
+  kind        MessageKind
+  senderId    String      @db.Uuid
+  /// Solo en DIRECT
+  recipientId String?     @db.Uuid
+  payload     Bytes
+  /// Solo en HOUSEHOLD: versión de la clave del hogar con la que se cifró
+  keyVersion  Int?
+  createdAt   DateTime    @default(now()) @db.Timestamptz
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  sender    User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User?     @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, kind, createdAt(sort: Desc)])
+  @@index([householdId, senderId, recipientId, createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+/// Hasta cuándo leyó cada persona cada conversación (para contar no leídos).
+/// `conversation`: "household" (chat del hogar) o el ID de la otra persona (privado).
+model ConversationRead {
+  userId       String   @db.Uuid
+  householdId  String   @db.Uuid
+  conversation String
+  lastReadAt   DateTime @db.Timestamptz
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@id([userId, householdId, conversation])
+  @@map("conversation_reads")
 }

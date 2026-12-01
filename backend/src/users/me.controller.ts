@@ -58,6 +58,8 @@ export class MeController {
         id: user.id,
         email: user.email,
         displayName: user.displayName,
+        username: user.username,
+        discoverable: user.discoverable,
         locale: user.locale,
         timezone: user.timezone,
         defaultHouseholdId: user.defaultHouseholdId,

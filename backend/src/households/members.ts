@@ -1,3 +1,4 @@
+import { usernameSchema } from '../users/username.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Injectable, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
@@ -9,7 +10,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { HouseholdAccessService } from './household-access.service.js';
 
 const uuid = { schema: z.uuid() };
-const invite = z.object({ email: z.email().trim().toLowerCase().max(254), role: z.enum(['ADMIN', 'MEMBER', 'VIEWER']) });
+// Por email (con link) o por @usuario (aviso en la app): uno de los dos
+const invite = z
+  .object({ email: z.email().trim().toLowerCase().max(254).optional(), username: usernameSchema.optional(), role: z.enum(['ADMIN', 'MEMBER', 'VIEWER']) })
+  .refine((v) => !!v.email !== !!v.username, 'Indica un email o un nombre de usuario');
 const accept = z.object({ token: z.string().min(20).max(200) });
 const wrapped = z.object({ version: z.int().positive(), wrappedKey: base64Bytes({ exact: 80 }), signature: base64Bytes({ exact: 64 }) });
 /** Acceso para un miembro: la clave del hogar en TODAS sus versiones (para leer lo ya cifrado). */
@@ -42,13 +46,14 @@ export class MembersService {
     await this.access.require(householdId, userId, 'read');
     const rows = await this.prisma.householdMember.findMany({
       where: { householdId },
-      include: { user: { select: { id: true, email: true, displayName: true, keys: { select: { publicKey: true, signingPublicKey: true, keyVersion: true } } } } },
+      include: { user: { select: { id: true, email: true, displayName: true, username: true, keys: { select: { publicKey: true, signingPublicKey: true, keyVersion: true } } } } },
       orderBy: { joinedAt: 'asc' },
     });
     return {
       items: rows.map((m) => ({
         userId: m.userId,
         email: m.user.email,
+        username: m.user.username,
         displayName: m.user.displayName,
         role: m.role,
         status: m.status,
@@ -62,13 +67,69 @@ export class MembersService {
 
   async invite(householdId: string, userId: string, input: z.infer<typeof invite>) {
     await this.requireAdmin(householdId, userId);
-    const already = await this.prisma.householdMember.findFirst({ where: { householdId, user: { email: input.email } } });
+    // Por @usuario: se resuelve en el servidor (el email de esa persona nunca se le muestra a quien invita)
+    const target = input.username
+      ? await this.prisma.user.findFirst({ where: { username: input.username, deletedAt: null }, select: { id: true, email: true, username: true, displayName: true } })
+      : null;
+    if (input.username && !target) throw new NotFoundException('No existe ese nombre de usuario');
+    const email = target?.email ?? input.email!;
+    const already = await this.prisma.householdMember.findFirst({ where: { householdId, user: { email } } });
     if (already) throw new ConflictException('Esa persona ya es miembro del hogar');
     const token = randomBytes(32).toString('base64url');
     const inv = await this.prisma.householdInvitation.create({
-      data: { householdId, email: input.email, role: input.role, tokenHash: hashToken(token), invitedById: userId, expiresAt: new Date(Date.now() + INVITE_TTL) },
+      data: {
+        householdId,
+        email,
+        invitedUserId: target?.id ?? null,
+        role: input.role,
+        tokenHash: hashToken(token),
+        invitedById: userId,
+        expiresAt: new Date(Date.now() + INVITE_TTL),
+      },
     });
-    return { id: inv.id, token, email: inv.email, role: inv.role, expiresAt: inv.expiresAt };
+    if (target) {
+      const inviter = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true, username: true } });
+      await this.prisma.notification.create({
+        data: {
+          userId: target.id,
+          householdId: null, // todavía no es miembro: el aviso no puede apuntar al hogar
+          type: 'HOUSEHOLD_INVITATION',
+          title: `${inviter.displayName}${inviter.username ? ` (@${inviter.username})` : ''} te invitó a su hogar`,
+          body: 'Acéptala desde Mi hogar → Invitaciones para ti.',
+          dedupeKey: `invite:${inv.id}`,
+        },
+      });
+      return { id: inv.id, token, email: null, username: target.username, displayName: target.displayName, role: inv.role, expiresAt: inv.expiresAt };
+    }
+    return { id: inv.id, token, email: inv.email, username: null, displayName: null, role: inv.role, expiresAt: inv.expiresAt };
+  }
+
+  /** Invitaciones pendientes PARA mí (por mi @usuario o mi email). */
+  async myInvitations(userId: string) {
+    const me = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+    const rows = await this.prisma.householdInvitation.findMany({
+      where: { OR: [{ invitedUserId: userId }, { email: me.email }], acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      include: { invitedBy: { select: { displayName: true, username: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return { items: rows.map((i) => ({ id: i.id, role: i.role, expiresAt: i.expiresAt, invitedBy: i.invitedBy })) };
+  }
+
+  /** Aceptar desde la app una invitación dirigida a mí (sin el link). */
+  async acceptById(userId: string, id: string) {
+    const me = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+    const inv = await this.prisma.householdInvitation.findUnique({ where: { id } });
+    if (!inv || (inv.invitedUserId !== userId && inv.email.toLowerCase() !== me.email.toLowerCase())) throw new NotFoundException('La invitación no existe');
+    return this.acceptInvitation(userId, inv.id);
+  }
+
+  async decline(userId: string, id: string) {
+    const me = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+    const { count } = await this.prisma.householdInvitation.updateMany({
+      where: { id, acceptedAt: null, revokedAt: null, OR: [{ invitedUserId: userId }, { email: me.email }] },
+      data: { revokedAt: new Date() },
+    });
+    if (count === 0) throw new NotFoundException('La invitación no existe');
   }
 
   async invitations(householdId: string, userId: string) {
@@ -77,7 +138,12 @@ export class MembersService {
       where: { householdId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
     });
-    return { items: rows.map((i) => ({ id: i.id, email: i.email, role: i.role, expiresAt: i.expiresAt })) };
+    // Si se invitó por @usuario, no se muestra su email a quien administra el hogar
+    const users = await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.invitedUserId).filter((x): x is string => !!x) } }, select: { id: true, username: true } });
+    const usernames = new Map(users.map((u) => [u.id, u.username]));
+    return {
+      items: rows.map((i) => ({ id: i.id, email: i.invitedUserId ? null : i.email, username: i.invitedUserId ? (usernames.get(i.invitedUserId) ?? null) : null, role: i.role, expiresAt: i.expiresAt })),
+    };
   }
 
   async revoke(householdId: string, userId: string, id: string) {
@@ -87,11 +153,17 @@ export class MembersService {
 
   /** La persona invitada (con el mismo email) se suma al hogar, todavía sin acceso a la clave. */
   async accept(userId: string, token: string) {
+    const inv = await this.prisma.householdInvitation.findUnique({ where: { tokenHash: hashToken(token) }, select: { id: true } });
+    if (!inv) throw new NotFoundException('La invitación no existe, ya se usó o venció');
+    return this.acceptInvitation(userId, inv.id);
+  }
+
+  private async acceptInvitation(userId: string, invitationId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, displayName: true } });
     return this.prisma.$transaction(async (tx) => {
-      const inv = await tx.householdInvitation.findUnique({ where: { tokenHash: hashToken(token) } });
+      const inv = await tx.householdInvitation.findUnique({ where: { id: invitationId } });
       if (!inv || inv.revokedAt || inv.acceptedAt || inv.expiresAt < new Date()) throw new NotFoundException('La invitación no existe, ya se usó o venció');
-      if (inv.email.toLowerCase() !== user.email.toLowerCase()) throw new ForbiddenException('La invitación es para otro email');
+      if (inv.invitedUserId ? inv.invitedUserId !== userId : inv.email.toLowerCase() !== user.email.toLowerCase()) throw new ForbiddenException('La invitación es para otra persona');
       const { count } = await tx.householdInvitation.updateMany({ where: { id: inv.id, acceptedAt: null }, data: { acceptedAt: new Date() } });
       if (count === 0) throw new NotFoundException('La invitación ya se usó');
       const exists = await tx.householdMember.findUnique({ where: { householdId_userId: { householdId: inv.householdId, userId } } });
@@ -240,6 +312,24 @@ export class MembersController {
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   accept(@Body({ schema: accept }) body: z.infer<typeof accept>, @CurrentUser('id') uid: string) {
     return this.members.accept(uid, body.token);
+  }
+
+  @Get('me/invitations')
+  myInvitations(@CurrentUser('id') uid: string) {
+    return this.members.myInvitations(uid);
+  }
+
+  @Post('me/invitations/:id/accept')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  acceptById(@Param('id', uuid) id: string, @CurrentUser('id') uid: string) {
+    return this.members.acceptById(uid, id);
+  }
+
+  @Post('me/invitations/:id/decline')
+  @HttpCode(204)
+  async decline(@Param('id', uuid) id: string, @CurrentUser('id') uid: string) {
+    await this.members.decline(uid, id);
   }
 
   @Post('households/:householdId/members/:userId/key')

@@ -187,6 +187,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/household/household-page').then((m) => m.HouseholdPage),
   },
   {
+    path: 'mensajes',
+    canActivate: [authGuard, unlockedGuard],
+    loadComponent: () => import('./features/messages/messages-page').then((m) => m.MessagesPage),
+  },
+  {
+    path: 'mensajes/:peer',
+    canActivate: [authGuard, unlockedGuard],
+    loadComponent: () => import('./features/messages/messages-page').then((m) => m.MessagesPage),
+  },
+  {
     path: 'unirme',
     canActivate: [authGuard, unlockedGuard],
     loadComponent: () => import('./features/household/join-page').then((m) => m.JoinPage),

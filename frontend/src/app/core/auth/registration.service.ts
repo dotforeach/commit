@@ -15,6 +15,7 @@ import { AuthService } from './auth.service';
 
 export interface RegistrationForm {
   displayName: string;
+  username?: string;
   email: string;
   password: string;
   passphrase: string;
@@ -87,6 +88,7 @@ export class RegistrationService {
       email: form.email,
       password: form.password,
       displayName: form.displayName,
+      ...(form.username ? { username: form.username } : {}),
       locale: 'es-PA',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       keys: {

@@ -138,3 +138,11 @@ Reglas de la importación:
 - Categorías del sistema (por `systemKey`), presupuestos (por año y mes) y resúmenes de tarjeta (por tarjeta y cierre) que el destino ya tiene se reutilizan.
 - El servidor valida columnas, la versión de clave vigente y que toda referencia exista **en el mismo hogar**; las personas que no son miembros del destino pasan a ser quien importa.
 - Los archivos exportados contienen los datos **sin cifrar**: la app lo advierte.
+
+
+## Mensajes entre miembros
+
+- **Chat del hogar**: cada mensaje se cifra con la clave del hogar (XChaCha20-Poly1305), con el dato asociado `messages` + ID del mensaje + hogar + versión de clave. Quien sale del hogar deja de leer lo nuevo cuando se rota la clave, y el servidor deja de entregarle mensajes en cuanto deja de ser miembro activo.
+- **Privados (1 a 1)**: `crypto_box` (X25519 + XSalsa20-Poly1305) entre la clave privada de quien escribe y la pública de quien recibe; solo esas dos personas lo abren (ni el resto del hogar). El texto cifrado incluye el ID del mensaje, quién lo envía y a quién, y el navegador descarta un mensaje cuyo sobre no coincide (no se puede reusar en otra conversación).
+- El servidor guarda y reparte el contenido cifrado (SSE para la conversación abierta, aviso push genérico "te escribió" sin texto para quien no tiene la app abierta). Nunca lo abre ni lo registra.
+- **Nombre de usuario**: público para quien busca solo si la persona eligió aparecer en búsquedas; la búsqueda nunca devuelve emails. Al invitar por @usuario el servidor resuelve el email internamente y quien invita no lo ve.

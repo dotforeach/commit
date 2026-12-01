@@ -12,6 +12,7 @@ import { SessionService } from '../../core/session/session.service';
 export interface Member {
   userId: string;
   email: string;
+  username: string | null;
   displayName: string;
   role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
   status: 'PENDING_KEY' | 'ACTIVE';
@@ -22,9 +23,32 @@ export interface Member {
 
 export interface Invitation {
   id: string;
-  email: string;
+  /** null si se invitó por @usuario (no se muestra su email) */
+  email: string | null;
+  username: string | null;
   role: string;
   expiresAt: string;
+}
+
+/** Invitación pendiente para mí (la acepto desde la app). */
+export interface MyInvitation {
+  id: string;
+  role: string;
+  expiresAt: string;
+  invitedBy: { displayName: string; username: string | null };
+}
+
+export interface UserSuggestion {
+  username: string;
+  displayName: string;
+}
+
+/** "@ana", "ana" → nombre de usuario; algo con @ en medio → email. */
+export function parseInvitee(raw: string): { email: string } | { username: string } | null {
+  const v = raw.trim();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return { email: v.toLowerCase() };
+  const u = v.replace(/^@/, '').toLowerCase();
+  return /^[a-z0-9_.]{3,20}$/.test(u) ? { username: u } : null;
 }
 
 /** Miembros, invitaciones y claves del hogar activo. */
@@ -54,9 +78,30 @@ export class HouseholdService {
   }
 
   /** Devuelve el link de invitación (el token solo existe en esta respuesta). */
-  async invite(email: string, role: string): Promise<string> {
-    const { token } = await firstValueFrom(this.http.post<{ token: string }>(this.url('invitations'), { email, role }));
+  async invite(who: { email: string } | { username: string }, role: string): Promise<string> {
+    const { token } = await firstValueFrom(this.http.post<{ token: string }>(this.url('invitations'), { ...who, role }));
     return `${location.origin}/unirme?token=${encodeURIComponent(token)}`;
+  }
+
+  /** Sugerencias al escribir (como al agregar colaboradores en GitHub). */
+  async search(q: string): Promise<UserSuggestion[]> {
+    const query = q.trim().replace(/^@/, '');
+    if (query.length < 2 || query.includes('@')) return [];
+    const params = { q: query, householdId: this.hh.requireHousehold().id };
+    return (await firstValueFrom(this.http.get<{ items: UserSuggestion[] }>('/api/users/search', { params }))).items;
+  }
+
+  async myInvitations(): Promise<MyInvitation[]> {
+    return (await firstValueFrom(this.http.get<{ items: MyInvitation[] }>('/api/me/invitations'))).items;
+  }
+
+  async acceptMine(id: string) {
+    await firstValueFrom(this.http.post(`/api/me/invitations/${id}/accept`, {}));
+    await this.reloadSession();
+  }
+
+  async declineMine(id: string) {
+    await firstValueFrom(this.http.post(`/api/me/invitations/${id}/decline`, {}));
   }
 
   async revoke(id: string) {

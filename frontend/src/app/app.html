@@ -12,6 +12,7 @@
       </nav>
       <span class="spacer"></span>
       @defer (on idle) {
+        <app-messages-link />
         <app-notifications-bell />
       }
       <a mat-icon-button routerLink="/por-revisar" [attr.aria-label]="t('nav.review')" [attr.title]="t('nav.review')" data-testid="nav-review" class="hide-xs">
