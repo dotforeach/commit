@@ -21,9 +21,9 @@
     "leave": "Salir de este hogar",
     "myFingerprint": "Tu huella:",
     "inviteTitle": "Invitar a alguien",
-    "inviteHelp": "Genera un link de un solo uso (vence en 7 días) y compártelo por WhatsApp o por donde quieras.",
+    "inviteHelp": "Escribe su @usuario (le llega el aviso en la app) o su email (te damos un link de un solo uso que vence en 7 días).",
     "email": "Email de la persona",
-    "createLink": "Crear link",
+    "createLink": "Invitar",
     "link": "Link de invitación",
     "copy": "Copiar",
     "copied": "Link copiado",
@@ -68,7 +68,16 @@
         "already": "Ya eres miembro de este hogar.",
         "generic": "No pudimos aceptar la invitación."
       }
-    }
+    },
+    "who": "@usuario o email",
+    "whoHint": "Escribe al menos 2 letras para ver sugerencias.",
+    "sentTo": "Listo: @{{username}} verá tu invitación en Mi hogar.",
+    "mineTitle": "Invitaciones para ti",
+    "mineFrom": "{{name}} te invitó a su hogar",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "acceptedMine": "Te sumaste al hogar. Cuando te den acceso, vas a ver sus datos.",
+    "writeTo": "Escribirle a {{name}}"
   },
   "register": {
     "title": "Crear cuenta",
@@ -84,7 +93,11 @@
       "baseCurrency": "Moneda principal",
       "password": "Contraseña de ingreso",
       "passwordHint": "Mínimo 10 caracteres. Sirve solo para iniciar sesión.",
-      "passwordConfirm": "Repite la contraseña"
+      "passwordConfirm": "Repite la contraseña",
+      "username": "Nombre de usuario (opcional)",
+      "usernameHint": "Así te encuentran para invitarte a un hogar. Puedes elegirlo después en Ajustes.",
+      "usernameFormat": "Usa de 3 a 20 caracteres: minúsculas, números, _ o . (sin empezar ni terminar en . o _).",
+      "usernameTaken": "Ese nombre de usuario ya está en uso."
     },
     "decryption": {
       "label": "Clave de descifrado",
@@ -117,7 +130,8 @@
       "phraseMismatch": "Alguna palabra no coincide. Revisa tu frase.",
       "emailTaken": "Ya existe una cuenta con ese email.",
       "generic": "No pudimos crear la cuenta. Prueba de nuevo.",
-      "tooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar."
+      "tooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar.",
+      "usernameTaken": "Ese nombre de usuario ya está en uso."
     },
     "backHome": "Volver a la página principal"
   },
@@ -325,7 +339,8 @@
     },
     "review": "Por revisar",
     "status": "Estado",
-    "fintech": "Fintech"
+    "fintech": "Fintech",
+    "messages": "Mensajes"
   },
   "accounts": {
     "title": "Cuentas",
@@ -2170,5 +2185,38 @@
       "uncategorized": "Sin categoría",
       "other": "Otros"
     }
+  },
+  "profile": {
+    "title": "Tu perfil",
+    "subtitle": "Tu nombre de usuario sirve para que te inviten a un hogar sin compartir tu email.",
+    "username": "Nombre de usuario",
+    "hint": "3 a 20 caracteres: minúsculas, números, _ o .",
+    "format": "Usa de 3 a 20 caracteres: minúsculas, números, _ o . (sin empezar ni terminar en . o _).",
+    "taken": "Ese nombre de usuario ya está en uso.",
+    "save": "Guardar",
+    "saved": "Listo: ahora eres @{{username}}.",
+    "discoverable": "Aparecer en las búsquedas",
+    "discoverableHelp": "Si lo apagas, nadie te ve en las sugerencias al invitar; igual te pueden invitar escribiendo tu @usuario completo o tu email.",
+    "error": "No se pudo guardar. Intenta de nuevo."
+  },
+  "messages": {
+    "title": "Mensajes",
+    "navLabel": "Mensajes ({{count}} sin leer)",
+    "household": "Chat del hogar",
+    "householdHelp": "Todos los miembros",
+    "private": "Privado",
+    "privateHelp": "Solo ustedes dos",
+    "alone": "Todavía no hay más personas en tu hogar.",
+    "invite": "Invitar a alguien",
+    "e2e": "Cifrados de extremo a extremo: ni Commit puede leerlos.",
+    "back": "Volver a las conversaciones",
+    "older": "Ver anteriores",
+    "cannotOpen": "No se pudo descifrar este mensaje.",
+    "empty": "Todavía no hay mensajes. ¡Saluda!",
+    "placeholder": "Escribe un mensaje",
+    "send": "Enviar",
+    "pick": "Elige una conversación.",
+    "someone": "Alguien",
+    "error": "No se pudo enviar o cargar. Revisa tu conexión."
   }
 }

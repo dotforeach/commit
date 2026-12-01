@@ -89,6 +89,26 @@ export class KeyVaultService {
     return (await getSodium()).crypto_box_seal(data, identity.boxPublicKey);
   }
 
+  /** Cifra para otra persona con crypto_box (mi clave privada + su clave pública): solo ella y yo lo abrimos. */
+  async boxFor(peerPublicKey: Uint8Array, plaintext: Uint8Array): Promise<Uint8Array> {
+    const identity = this.requireIdentity();
+    const s = await getSodium();
+    const nonce = s.randombytes_buf(s.crypto_box_NONCEBYTES);
+    const cipher = s.crypto_box_easy(plaintext, nonce, peerPublicKey, identity.boxSecretKey);
+    const out = new Uint8Array(nonce.length + cipher.length);
+    out.set(nonce);
+    out.set(cipher, nonce.length);
+    return out;
+  }
+
+  /** Abre algo cifrado con boxFor entre esta persona y yo (sirve tanto si lo envié como si lo recibí). */
+  async boxOpen(peerPublicKey: Uint8Array, blob: Uint8Array): Promise<Uint8Array> {
+    const identity = this.requireIdentity();
+    const s = await getSodium();
+    const n = s.crypto_box_NONCEBYTES;
+    return s.crypto_box_open_easy(blob.subarray(n), blob.subarray(0, n), peerPublicKey, identity.boxSecretKey);
+  }
+
   /** Abre algo sellado para mí con crypto_box_seal (p. ej. un comprobante procesado en el servidor). */
   async openSealed(sealed: Uint8Array): Promise<Uint8Array> {
     const identity = this.requireIdentity();

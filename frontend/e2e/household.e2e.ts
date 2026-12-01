@@ -17,8 +17,8 @@ test('hogar compartido: invitar, aceptar, verificar huella, dar acceso, ver dato
   await createAccount(a, { name: 'Casa', type: 'Cuenta bancaria', initial: '100,000' });
   await a.getByRole('link', { name: 'Ajustes' }).click();
   await a.getByRole('link', { name: 'Mi hogar' }).click();
-  await a.getByLabel('Email de la persona').fill(guestEmail);
-  await a.getByRole('button', { name: 'Crear link' }).click();
+  await a.getByLabel('@usuario o email').fill(guestEmail);
+  await a.getByRole('button', { name: 'Invitar' }).click();
   const link = await a.getByTestId('invite-link').inputValue();
   expect(link).toContain('/unirme?token=');
 

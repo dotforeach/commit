@@ -203,6 +203,8 @@ export class AccountService {
         data: {
           email: `eliminada+${userId}@commit.invalid`,
           displayName: 'Cuenta eliminada',
+          username: null,
+          discoverable: false,
           passwordHash: await this.hasher.hash(randomUUID()),
           emailVerifiedAt: null,
           defaultHouseholdId: null,

@@ -1,5 +1,9 @@
-import { Component, computed, inject, signal, type OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, type OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,11 +17,11 @@ import { KeyVaultService } from '../../core/crypto/key-vault.service';
 import { HouseholdContextService } from '../../core/households/household-context.service';
 import { SessionService } from '../../core/session/session.service';
 import { confirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
-import { HouseholdService, type Invitation, type Member } from './household.service';
+import { HouseholdService, parseInvitee, type Invitation, type Member, type MyInvitation, type UserSuggestion } from './household.service';
 
 @Component({
   selector: 'app-household-page',
-  imports: [ReactiveFormsModule, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, RouterLink, MatAutocompleteModule, TranslocoDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './household-page.html',
   styleUrl: './household-page.scss',
 })
@@ -36,14 +40,28 @@ export class HouseholdPage implements OnInit {
   readonly link = signal<string | null>(null);
   readonly myFingerprint = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly suggestions = signal<UserSuggestion[]>([]);
+  readonly mine = signal<MyInvitation[]>([]);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly isAdmin = computed(() => ['OWNER', 'ADMIN'].includes(this.hh.household()?.role ?? ''));
   readonly myId = computed(() => this.session.me()?.user.id);
   readonly others = computed(() => this.hh.households().filter((h) => h.id !== this.hh.householdId()));
 
-  readonly form = inject(FormBuilder).nonNullable.group({ email: ['', [Validators.required, Validators.email]], role: ['MEMBER'] });
+  /** Email o @usuario: con @usuario la persona recibe el aviso en la app (sin link). */
+  readonly form = inject(FormBuilder).nonNullable.group({
+    who: ['', [Validators.required, (c: { value: string }) => (c.value && !parseInvitee(c.value) ? { invitee: true } : null)]],
+    role: ['MEMBER'],
+  });
 
   async ngOnInit() {
+    this.form.controls.who.valueChanges.pipe(debounceTime(200), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(async (q) => {
+      try {
+        this.suggestions.set(this.isAdmin() ? await this.service.search(q) : []);
+      } catch {
+        this.suggestions.set([]);
+      }
+    });
     this.myFingerprint.set(await this.vault.myFingerprint());
     await this.refresh();
   }
@@ -51,6 +69,7 @@ export class HouseholdPage implements OnInit {
   private async refresh() {
     this.members.set(await this.service.members());
     this.invitations.set(this.isAdmin() ? await this.service.invitations() : []);
+    this.mine.set(await this.service.myInvitations().catch(() => []));
     this.names.set(await this.service.householdNames());
   }
 
@@ -59,13 +78,25 @@ export class HouseholdPage implements OnInit {
   }
 
   async invite() {
-    if (this.form.invalid) return;
-    const { email, role } = this.form.getRawValue();
+    const { who, role } = this.form.getRawValue();
+    const target = parseInvitee(who);
+    if (!target) return;
     await this.run(async () => {
-      this.link.set(await this.service.invite(email.trim(), role));
-      this.form.reset({ email: '', role: 'MEMBER' });
-      this.invitations.set(await this.service.invitations());
+      const link = await this.service.invite(target, role);
+      // Por @usuario la persona ve la invitación en su app: no hace falta compartir el link
+      this.link.set('email' in target ? link : null);
+      if ('username' in target) this.snack.open(this.t('sentTo', { username: target.username }), undefined, { duration: 4000 });
+      this.form.reset({ who: '', role: 'MEMBER' });
+      this.suggestions.set([]);
     });
+  }
+
+  async acceptMine(i: MyInvitation) {
+    await this.run(() => this.service.acceptMine(i.id), 'acceptedMine');
+  }
+
+  async declineMine(i: MyInvitation) {
+    await this.run(() => this.service.declineMine(i.id));
   }
 
   async copyLink() {

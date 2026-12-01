@@ -55,7 +55,9 @@ export class NotificationsService {
     const hid = this.hh.household()?.id;
     const decoded = await Promise.all(
       items.map(async (n): Promise<AppNotification | null> => {
-        let content = { title: n.title ?? '', body: n.body ?? '', link: null as string | null };
+        // Avisos del sistema sobre el hogar: llevan a Mi hogar (aceptar invitación, dar acceso)
+        const systemLink = n.type === 'HOUSEHOLD_INVITATION' || n.type === 'MEMBER_PENDING_KEY' ? '/hogar' : null;
+        let content = { title: n.title ?? '', body: n.body ?? '', link: systemLink };
         if (n.payload && n.keyVersion !== null) {
           // Solo se pueden descifrar las del hogar activo (de otros hogares se muestran al cambiar).
           if (n.householdId !== hid) return null;

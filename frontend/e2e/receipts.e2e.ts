@@ -11,7 +11,8 @@ async function devReceipt(page: Page, extraction: Record<string, unknown>) {
 const receipt = {
   documentType: 'purchase',
   merchant: 'Súper 99 Vía España',
-  date: new Date().toISOString().slice(0, 10),
+  // fecha LOCAL (como la ve la app): con toISOString() de noche en Panamá ya sería mañana en UTC
+  date: new Date().toLocaleDateString('en-CA'),
   total: '23.40',
   currency: 'USD',
   tax: '1.53',

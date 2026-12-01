@@ -16,10 +16,16 @@ const nextIn = (page: Page, step: string) =>
 /** Registra una cuenta por la UI y devuelve la frase de recuperación mostrada. */
 export async function registerViaUi(
   page: Page,
-  opts: { name: string; email: string; password: string; passphrase: string; currency?: string },
+  opts: { name: string; email: string; password: string; passphrase: string; currency?: string; username?: string },
 ): Promise<string[]> {
   await page.goto('/registro');
-  await page.getByLabel('Nombre').fill(opts.name);
+  await page.getByLabel('Nombre', { exact: true }).fill(opts.name);
+  if (opts.username) {
+    // espera la comprobación de disponibilidad (mientras está pendiente el paso no avanza)
+    const checked = page.waitForResponse((r) => r.url().includes('/api/users/username-available'));
+    await page.getByTestId('register-username').fill(opts.username);
+    await checked;
+  }
   await page.getByLabel('Email').fill(opts.email);
   if (opts.currency) {
     await page.getByRole('combobox', { name: 'Moneda principal' }).click();
