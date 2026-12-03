@@ -23,7 +23,7 @@ flowchart LR
                 RD["redis<br/>localhost"]
             end
             OCR["commit-prod-ocr<br/>opcional · 0 → 1"]
-            CRON["commit-prod-reminders · cada 5 min<br/>commit-prod-rates · cada hora"]
+            CRON["commit-prod-reminders · cada 5 min<br/>commit-prod-rates · cada hora<br/>commit-prod-recovery · diario"]
             JOB["commit-prod-migrate<br/>en cada despliegue"]
             BJ["commit-backup<br/>diario 02:00 Panamá"]
         end
@@ -53,7 +53,7 @@ flowchart LR
 | Frontend | `commit-<env>-web` | nginx; sirve la app y reenvía `/api` al backend. Escala a 0 |
 | Backend | `commit-<env>-api` | NestJS + **Redis en la misma réplica** (solo `localhost`). Escala a 0, máximo 1 réplica |
 | Archivo de Redis | `commitrs<env><sufijo>` (Azure Files) | Redis guarda una foto cada minuto si hubo cambios y al apagarse: las sesiones sobreviven al escalado a 0 |
-| Tareas programadas | `commit-<env>-reminders` (`*/5 * * * *`), `commit-<env>-rates` (`7 * * * *`) | `node dist/cron.js <tarea>`: solo usan PostgreSQL |
+| Tareas programadas | `commit-<env>-reminders` (`*/5 * * * *`), `commit-<env>-rates` (`7 * * * *`), `commit-<env>-recovery` (`30 14 * * *`, recordatorio de la frase) | `node dist/cron.js <tarea>`: solo usan PostgreSQL (y el correo) |
 | Migraciones | `commit-<env>-migrate` | Se ejecuta en cada despliegue, **antes** de actualizar las apps |
 | Respaldo | `commit-backup` (solo en prod) | Diario, respalda las dos bases |
 | Respaldos | `commitbak<sufijo>` (Blob, Cool) | Sin acceso por clave (solo identidades de Entra), borrado recuperable 7 días |

@@ -18,7 +18,7 @@ Los datos financieros se cifran **en tu dispositivo** (conocimiento cero): ni el
 | **Experiencia** | PWA instalable, modo sin conexión (lectura), responsive con barra inferior en el celular, modo claro/oscuro/sistema, hogares compartidos |
 | **Personas y mensajes** | Nombre de usuario (@ana) con búsqueda opcional; invitar al hogar por @usuario con sugerencias mientras escribes; chat del hogar y mensajes privados cifrados de extremo a extremo, en tiempo real |
 | **Tus datos** | Exportar en JSON, Excel y PDF (uno, varios o todos en un ZIP) e importar un respaldo JSON en el hogar, sin duplicar; todo se arma y se descifra en el navegador |
-| **Cuenta** | Verificación de correo, bienvenida, olvidé mi contraseña, cambiar contraseña y correo, cerrar sesión en todos lados, aviso de ingreso nuevo y eliminar la cuenta |
+| **Cuenta** | Verificación de correo, bienvenida, olvidé mi contraseña, cambiar contraseña y correo, cerrar sesión en todos lados, aviso de ingreso nuevo, hoja de recuperación para imprimir, nueva frase de recuperación y eliminar la cuenta |
 | **Operación** | Página **/estado** con el diagrama de la infraestructura en vivo |
 
 **Todo es gratis.** Lo único opcional y de pago son las **facturas por WhatsApp** ($2 al mes o $20 al año), porque usan servicios con costo (WhatsApp, OCR e IA). El registro no pide suscripción.

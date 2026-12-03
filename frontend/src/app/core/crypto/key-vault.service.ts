@@ -21,10 +21,11 @@ export class WrongRecoveryPhraseError extends Error {
   }
 }
 
-/** Cuerpo de PUT /api/me/keys. */
+/** Cuerpo de PUT /api/me/keys: la clave de descifrado, la frase de recuperación o ambas. */
 export interface UpdateKeysRequest {
   keyVersion: number;
-  passphrase: { encryptedPrivateKeys: string; kdfSalt: string; kdfParams: typeof DEFAULT_KDF_PARAMS };
+  passphrase?: { encryptedPrivateKeys: string; kdfSalt: string; kdfParams: typeof DEFAULT_KDF_PARAMS };
+  recovery?: { recoveryEncryptedKeys: string; recoveryKdfSalt: string };
   signature: string;
 }
 
@@ -152,6 +153,24 @@ export class KeyVaultService {
         kdfSalt: await toBase64(kdfSalt),
         kdfParams: DEFAULT_KDF_PARAMS,
       },
+      signature: await toBase64(signature),
+    };
+  }
+
+  /**
+   * Arma el pedido para reemplazar la frase de recuperación: cifra las claves privadas con la
+   * clave derivada de la frase nueva (sal nueva). La frase anterior deja de abrirlas.
+   */
+  async buildRecoveryChange(me: MeResponse, identity: Identity, phrase: string[]): Promise<UpdateKeysRequest> {
+    const s = await getSodium();
+    const recoveryKdfSalt = await randomSalt();
+    const rk = await recoveryKeyFromPhrase(phrase, recoveryKdfSalt);
+    const recoveryEncryptedKeys = await sealPrivateKeys(identity, rk, 'recovery');
+    s.memzero(rk);
+    const signature = await signKeyUpdate(identity, me.user.id, me.keys.keyVersion, { recoveryEncryptedKeys, recoveryKdfSalt });
+    return {
+      keyVersion: me.keys.keyVersion,
+      recovery: { recoveryEncryptedKeys: await toBase64(recoveryEncryptedKeys), recoveryKdfSalt: await toBase64(recoveryKdfSalt) },
       signature: await toBase64(signature),
     };
   }

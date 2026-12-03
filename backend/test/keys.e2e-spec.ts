@@ -78,6 +78,26 @@ describe('PUT /api/me/keys (e2e)', () => {
       .expect(409);
   });
 
+  it('una frase nueva (solo recovery) reemplaza la copia de recuperación y deja la clave de descifrado', async () => {
+    const { reg, token } = await registered();
+    const recovery = { recoveryEncryptedKeys: randomBytes(137), recoveryKdfSalt: randomBytes(16) };
+    const signature = sign(null, keyUpdateSignedMessage(reg.userId, 1, recovery), reg.signingPrivateKey);
+    const body = {
+      keyVersion: 1,
+      recovery: { recoveryEncryptedKeys: b64(recovery.recoveryEncryptedKeys), recoveryKdfSalt: b64(recovery.recoveryKdfSalt) },
+      signature: b64(signature),
+    };
+    await request(app.getHttpServer()).put('/api/me/keys').set('Authorization', `Bearer ${token}`).send(body).expect(204);
+
+    const me = await request(app.getHttpServer()).get('/api/me').set('Authorization', `Bearer ${token}`).expect(200);
+    expect(me.body.keys.recoveryEncryptedKeys).toBe(body.recovery.recoveryEncryptedKeys);
+    expect(me.body.keys.recoveryKdfSalt).toBe(body.recovery.recoveryKdfSalt);
+    expect(me.body.keys.encryptedPrivateKeys).toBe(reg.keys.encryptedPrivateKeys);
+    // Con una frase nueva ya no se le recuerda guardar la anterior
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: reg.userId } });
+    expect(user.recoveryReminderSentAt).toEqual(expect.any(Date));
+  });
+
   it('exige sesión', async () => {
     await request(app.getHttpServer()).put('/api/me/keys').send({}).expect(401);
   });

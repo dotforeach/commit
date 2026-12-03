@@ -44,6 +44,8 @@ model User {
   onboardingStep        Int       @default(0)
   onboardingCompletedAt DateTime? @db.Timestamptz
   emailVerifiedAt       DateTime? @db.Timestamptz
+  /// Recordatorio único (sin la frase) de guardar la frase de recuperación. También se marca al generar una frase nueva.
+  recoveryReminderSentAt DateTime? @db.Timestamptz
   /// Cuenta eliminada y anonimizada (se conserva solo para verificar claves que compartió en hogares).
   deletedAt             DateTime? @db.Timestamptz
   createdAt             DateTime  @default(now()) @db.Timestamptz
