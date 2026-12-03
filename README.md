@@ -4,6 +4,12 @@ Finanzas personales de 0 a 100, pensadas para **Panamá**: cuentas, movimientos,
 
 Los datos financieros se cifran **en tu dispositivo** (conocimiento cero): ni el servidor ni sus administradores pueden leerlos. Ver [docs/arquitectura-cifrado.md](docs/arquitectura-cifrado.md).
 
+## Capturas
+
+![Página de inicio pública de Commit](docs/capturas/landing.png)
+
+**[Ver todas las capturas →](docs/capturas/README.md)** (movimientos, presupuesto, Plan mágico, deudas, ahorro, progreso, herramientas y modo oscuro).
+
 ## Qué incluye
 
 | Área | Funcionalidades |
