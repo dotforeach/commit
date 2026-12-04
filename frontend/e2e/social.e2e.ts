@@ -25,7 +25,7 @@ test('usuarios: sugerencias al invitar por @usuario, aceptar en la app y mensaje
 
   // Dueña: escribe parte del @usuario, elige la sugerencia e invita (sin link)
   await a.goto('/hogar');
-  await a.getByTestId('invite-who').fill(guestUser.slice(0, 6));
+  await a.getByTestId('invite-who').fill(guestUser.slice(0, -1)); // casi todo: en una base con corridas viejas hay muchos max_mx…
   const suggestion = a.locator(`mat-option[data-suggestion="${guestUser}"]`);
   await expect(suggestion).toContainText('Max Invitado');
   await suggestion.click();
