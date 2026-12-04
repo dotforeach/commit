@@ -3,8 +3,8 @@ using 'main.bicep'
 param env = 'staging'
 param location = 'northcentralus'
 param imageTag = readEnvironmentVariable('IMAGE_TAG', 'latest')
-param webDomain = 'staging-commit.atheneox.com'
-param apiDomain = 'api-staging-commit.atheneox.com'
+param webDomain = 'staging-commit.dotforeach.com'
+param apiDomain = 'api-staging-commit.dotforeach.com'
 param webCertificateId = readEnvironmentVariable('WEB_CERT_ID', '')
 param apiCertificateId = readEnvironmentVariable('API_CERT_ID', '')
 param mailFrom = 'Commit Staging <no-reply@atheneox.com>'

@@ -3,8 +3,9 @@
 # Paso 1: muestra los registros DNS a crear. Paso 2 (--bind): los vincula cuando el DNS ya propagó.
 set -euo pipefail
 ENV="${1:?staging|prod}"; MODE="${2:-}"
+DOMAIN="${DOMAIN:-dotforeach.com}"   # dominio base (DNS en Cloudflare, registros en "DNS only")
 RG="rg-commit-$ENV"
-if [ "$ENV" = "prod" ]; then WEB=commit.atheneox.com; API=api-commit.atheneox.com; else WEB=staging-commit.atheneox.com; API=api-staging-commit.atheneox.com; fi
+if [ "$ENV" = "prod" ]; then WEB=commit.$DOMAIN; API=api-commit.$DOMAIN; else WEB=staging-commit.$DOMAIN; API=api-staging-commit.$DOMAIN; fi
 CAE_ID=$(az containerapp env show -g Noxi -n noxi-env --query id -o tsv)
 VERIFY=$(az containerapp env show -g Noxi -n noxi-env --query properties.customDomainConfiguration.customDomainVerificationId -o tsv)
 WEB_FQDN=$(az containerapp show -g "$RG" -n "commit-$ENV-web" --query properties.configuration.ingress.fqdn -o tsv)
@@ -12,11 +13,11 @@ API_FQDN=$(az containerapp show -g "$RG" -n "commit-$ENV-api" --query properties
 
 if [ "$MODE" != "--bind" ]; then
   cat <<DNS
-Crea estos registros en el DNS de atheneox.com:
-  CNAME  ${WEB%.atheneox.com}          →  $WEB_FQDN
-  TXT    asuid.${WEB%.atheneox.com}    →  $VERIFY
-  CNAME  ${API%.atheneox.com}          →  $API_FQDN
-  TXT    asuid.${API%.atheneox.com}    →  $VERIFY
+Crea estos registros en el DNS de $DOMAIN (en Cloudflare, "DNS only"):
+  CNAME  ${WEB%.$DOMAIN}          →  $WEB_FQDN
+  TXT    asuid.${WEB%.$DOMAIN}    →  $VERIFY
+  CNAME  ${API%.$DOMAIN}          →  $API_FQDN
+  TXT    asuid.${API%.$DOMAIN}    →  $VERIFY
 Cuando propaguen: infra/scripts/domains.sh $ENV --bind
 DNS
   exit 0

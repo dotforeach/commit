@@ -3,8 +3,8 @@ using 'main.bicep'
 param env = 'prod'
 param location = 'northcentralus'
 param imageTag = readEnvironmentVariable('IMAGE_TAG', 'latest')
-param webDomain = 'commit.atheneox.com'
-param apiDomain = 'api-commit.atheneox.com'
+param webDomain = 'commit.dotforeach.com'
+param apiDomain = 'api-commit.dotforeach.com'
 param webCertificateId = readEnvironmentVariable('WEB_CERT_ID', '')
 param apiCertificateId = readEnvironmentVariable('API_CERT_ID', '')
 param mailFrom = 'Commit <no-reply@atheneox.com>'

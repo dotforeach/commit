@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: staging
-      url: https://staging-commit.atheneox.com
+      url: https://staging-commit.dotforeach.com
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ env.IMAGE_TAG }}' }
@@ -82,7 +82,7 @@ jobs:
           WHATSAPP_DISPLAY_NUMBER: ${{ vars.WHATSAPP_DISPLAY_NUMBER }}
         run: infra/scripts/deploy.sh
       - name: Prueba de humo
-        run: infra/scripts/smoke.sh https://staging-commit.atheneox.com https://api-staging-commit.atheneox.com
+        run: infra/scripts/smoke.sh https://staging-commit.dotforeach.com https://api-staging-commit.dotforeach.com
 
   production:
     name: Desplegar a producción
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production # configurar "Required reviewers" en GitHub para exigir aprobación
-      url: https://commit.atheneox.com
+      url: https://commit.dotforeach.com
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ env.IMAGE_TAG }}' }
@@ -122,4 +122,4 @@ jobs:
           WHATSAPP_DISPLAY_NUMBER: ${{ vars.WHATSAPP_DISPLAY_NUMBER }}
         run: infra/scripts/deploy.sh
       - name: Prueba de humo
-        run: infra/scripts/smoke.sh https://commit.atheneox.com https://api-commit.atheneox.com
+        run: infra/scripts/smoke.sh https://commit.dotforeach.com https://api-commit.dotforeach.com
