@@ -1,5 +1,5 @@
-# CD: cuando el CI pasa en main, construye las imágenes (app, migraciones, OCR y respaldo), despliega a staging y,
-# con aprobación manual (protección del ambiente "production" en GitHub), a producción.
+# CD: cuando el CI pasa en main, construye las imágenes (app, migraciones, OCR y respaldo), despliega a staging
+# (si STAGING_ENABLED=true) y, con aprobación manual (protección del ambiente "production" en GitHub), a producción.
 # Autenticación con Azure por OIDC (sin contraseñas guardadas en GitHub).
 name: Deploy
 
@@ -49,6 +49,8 @@ jobs:
   staging:
     name: Desplegar a staging
     needs: build
+    # Staging en pausa para ahorrar crédito: se reactiva con la variable de repositorio STAGING_ENABLED=true
+    if: vars.STAGING_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -86,7 +88,9 @@ jobs:
 
   production:
     name: Desplegar a producción
-    needs: staging
+    needs: [build, staging]
+    # Con staging en pausa (omitido) se despliega directo a producción, siempre con aprobación manual
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.staging.result == 'success' || needs.staging.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: production # configurar "Required reviewers" en GitHub para exigir aprobación

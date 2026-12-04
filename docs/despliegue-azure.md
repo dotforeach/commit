@@ -131,7 +131,7 @@ flowchart LR
 ```
 
 - `.github/workflows/ci.yml`: backend (typecheck, lint, unitarios y e2e con PostgreSQL 18 y Redis), frontend (íconos, unitarios, build) y e2e en navegador con el stack completo.
-- `.github/workflows/deploy.yml`: se dispara cuando el CI pasa en `main` (o a mano). Construye `commit-backend`, `commit-migrate`, `commit-frontend`, `commit-ocr` y `commit-backup`, etiquetadas con el SHA del commit.
+- `.github/workflows/deploy.yml`: se dispara cuando el CI pasa en `main` (o a mano). **Staging está en pausa** para ahorrar crédito: el job se omite y se despliega directo a producción (con aprobación). Para reactivarlo, crea la variable de repositorio `STAGING_ENABLED=true` (*Settings → Secrets and variables → Actions → Variables*); el primer despliegue restaura también sus tareas programadas, que mientras tanto quedaron en `0 0 1 1 *`. Construye `commit-backend`, `commit-migrate`, `commit-frontend`, `commit-ocr` y `commit-backup`, etiquetadas con el SHA del commit.
 - **Autenticación OIDC**: GitHub obtiene un token temporal de Azure; no se guarda ninguna contraseña de Azure. La identidad administrada `commit-github-deploy` (en `rg-commit-shared`, no una aplicación del directorio) solo puede usarse desde este repo en los ambientes `staging` y `production`, y solo tiene permisos sobre los grupos de Commit.
 
 ### Configuración en GitHub (Settings → Environments)
