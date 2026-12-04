@@ -106,10 +106,11 @@
               <button mat-stroked-button type="button" (click)="copyPhrase()">
                 <mat-icon fontSet="material-symbols-outlined">content_copy</mat-icon>{{ t('phrase.copy') }}
               </button>
-              <button mat-stroked-button type="button" (click)="downloadPhrase()">
-                <mat-icon fontSet="material-symbols-outlined">download</mat-icon>{{ t('phrase.download') }}
+              <button mat-stroked-button type="button" (click)="downloadPhrase()" data-testid="phrase-pdf">
+                <mat-icon fontSet="material-symbols-outlined">print</mat-icon>{{ t('phrase.download') }}
               </button>
             </div>
+            <p class="note">{{ copied() ? t('phrase.copied') : t('phrase.downloadNote') }}</p>
             <p class="warning">{{ t('phrase.warning') }}</p>
             <mat-checkbox formControlName="confirmed">{{ t('phrase.confirm') }}</mat-checkbox>
             <div class="actions">

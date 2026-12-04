@@ -19,6 +19,14 @@ export function normalizeRecoveryPhrase(input: string): string[] | null {
   return validateMnemonic(phrase.join(' '), wordlist) ? phrase : null;
 }
 
+/** Tres posiciones distintas al azar (0..23), ordenadas, para comprobar que la frase fue anotada. */
+export function pickCheckPositions(count = 3, total = 24): number[] {
+  const all = Array.from({ length: total }, (_, i) => i);
+  const random = new Uint32Array(count);
+  crypto.getRandomValues(random);
+  return Array.from(random, (r) => all.splice(r % all.length, 1)[0]).sort((a, b) => a - b);
+}
+
 export function sameWord(a: string, b: string): boolean {
   return fold(a.trim()) === fold(b.trim());
 }

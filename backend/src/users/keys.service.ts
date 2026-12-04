@@ -31,8 +31,14 @@ export class KeysService {
       data: { ...input.passphrase, ...input.recovery },
     });
     if (count === 0) throw new ConflictException('Las claves cambiaron; recarga');
+    // Con una frase nueva ya no hace falta recordarle que guarde la anterior
+    if (input.recovery) {
+      await this.prisma.user.updateMany({ where: { id: userId, recoveryReminderSentAt: null }, data: { recoveryReminderSentAt: new Date() } });
+    }
     // Aviso por correo (no incluye ningún dato de las claves)
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true } });
-    if (user) await this.mailer.passphraseChanged(user);
+    if (!user) return;
+    if (input.passphrase) await this.mailer.passphraseChanged(user);
+    if (input.recovery) await this.mailer.recoveryPhraseChanged(user);
   }
 }

@@ -85,6 +85,12 @@ type Panel = 'password' | 'email' | 'delete' | null;
             <a mat-button routerLink="/ajustes/clave">{{ t('changePassphrase') }}</a>
           </div>
 
+          <!-- Frase de recuperación -->
+          <div class="row">
+            <div><strong>{{ t('recoveryTitle') }}</strong><span class="meta">{{ t('recoveryNote') }}</span></div>
+            <a mat-button routerLink="/ajustes/frase" data-testid="new-recovery-phrase">{{ t('newRecovery') }}</a>
+          </div>
+
           <!-- Sesiones -->
           <div class="row">
             <div><strong>{{ t('sessionsTitle') }}</strong><span class="meta">{{ t('sessionsNote') }}</span></div>

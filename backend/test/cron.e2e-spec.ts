@@ -49,7 +49,34 @@ describe('Tareas programadas (cron.ts)', () => {
     expect(await prisma.notification.count({ where: { reminderId: id, userId: reg.userId } })).toBe(1);
   });
 
+  it('recovery-reminders avisa una sola vez a quien confirmó su correo hace más de 7 días', async () => {
+    const s = app.getHttpServer();
+    const register = async () => {
+      const reg = buildRegistration();
+      createdUsers.push(reg.userId);
+      await request(s).post('/api/auth/register').send(reg).expect(201);
+      return reg.userId;
+    };
+    const [old, recent, unverified] = [await register(), await register(), await register()];
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000);
+    await prisma.user.update({ where: { id: old }, data: { createdAt: eightDaysAgo, emailVerifiedAt: eightDaysAgo } });
+    await prisma.user.update({ where: { id: recent }, data: { emailVerifiedAt: new Date() } });
+    await prisma.user.update({ where: { id: unverified }, data: { createdAt: eightDaysAgo, emailVerifiedAt: null } });
+
+    const first = await runCron('recovery-reminders');
+    expect(first.sent).toBeGreaterThanOrEqual(1);
+    const sentAt = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } }).then((u) => u.recoveryReminderSentAt);
+    const marked = await sentAt(old);
+    expect(marked).toEqual(expect.any(Date));
+    expect(await sentAt(recent)).toBeNull();
+    expect(await sentAt(unverified)).toBeNull();
+
+    // Una sola vez: la segunda pasada no lo vuelve a tomar
+    await runCron('recovery-reminders');
+    expect(await sentAt(old)).toEqual(marked);
+  });
+
   it('una tarea desconocida falla con un mensaje claro', async () => {
-    await expect(runCron('nada')).rejects.toThrow(/Tarea desconocida.*reminders, rates/);
+    await expect(runCron('nada')).rejects.toThrow(/Tarea desconocida.*reminders, rates, recovery-reminders/);
   });
 });

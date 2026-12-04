@@ -85,6 +85,28 @@ export class AppMailer {
     });
   }
 
+  recoveryPhraseChanged(to: Recipient) {
+    return this.send(to, 'Tu frase de recuperación cambió', {
+      title: 'Tu frase de recuperación cambió',
+      lines: ['Se generó una frase de recuperación nueva para tu cuenta. La anterior ya no sirve para abrir tus datos.'],
+      footnote: 'Si no fuiste tú, cambia tu contraseña de ingreso y tu clave de descifrado cuanto antes.',
+    });
+  }
+
+  /** Nunca incluye la frase: el servidor no la conoce y el correo no es un lugar seguro para guardarla. */
+  recoveryReminder(to: Recipient) {
+    return this.send(to, '¿Guardaste tu frase de recuperación?', {
+      title: '¿Tienes a mano tu frase de recuperación?',
+      lines: [
+        'Cuando creaste tu cuenta te mostramos 24 palabras: tu frase de recuperación.',
+        'Es la única forma de abrir tus datos si olvidas tu clave de descifrado. Nosotros no la tenemos y no podemos recuperarla por ti.',
+        'Si no la encuentras, genera una nueva en Ajustes. Tus datos no cambian y la anterior deja de servir.',
+      ],
+      action: { label: 'Generar una frase nueva', url: this.link('ajustes/frase') },
+      footnote: 'Por seguridad, nunca te enviaremos la frase por correo. Si ya la tienes guardada, no hace falta hacer nada.',
+    });
+  }
+
   confirmEmailChange(to: Recipient, newEmail: string, token: string) {
     const url = this.link('confirmar-correo', { token });
     return this.send({ ...to, email: newEmail }, 'Confirma tu nuevo correo en Commit', {

@@ -114,10 +114,10 @@ cd backend && node -e "import('web-push').then(w => console.log(w.generateVAPIDK
 |---|---|---|---|
 | `STATUS_TOKEN` | vacía | Sí | Token de operador para `/estado` en producción (vacío = inaccesible) |
 | `RATES_REFRESH` | `true` | **No** | Actualizar cotizaciones cada hora |
-| `REMINDERS_JOB` | `true` | **No** | Disparar recordatorios cada minuto |
+| `REMINDERS_JOB` | `true` | **No** | Disparar recordatorios cada minuto y, cada hora, el recordatorio de guardar la frase de recuperación |
 | `QUEUE_PREFIX` | `bull` | **No** | Prefijo de las colas en Redis (los tests usan uno propio por worker) |
 
-Sin los jobs internos (`RATES_REFRESH=false`, `REMINDERS_JOB=false`, como en Azure), las mismas tareas corren de a una pasada con `node dist/cron.js reminders` y `node dist/cron.js rates` (solo usan PostgreSQL). Ver [despliegue-azure.md](despliegue-azure.md).
+Sin los jobs internos (`RATES_REFRESH=false`, `REMINDERS_JOB=false`, como en Azure), las mismas tareas corren de a una pasada con `node dist/cron.js reminders`, `node dist/cron.js rates` y `node dist/cron.js recovery-reminders` (solo usan PostgreSQL; la última, también el correo). Ver [despliegue-azure.md](despliegue-azure.md).
 
 ## Migraciones
 

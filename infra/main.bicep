@@ -24,6 +24,8 @@ param enableOcr bool = false
 @description('Cada cuánto se revisan los recordatorios vencidos (cron, UTC)')
 param remindersSchedule string = '*/5 * * * *'
 param ratesSchedule string = '7 * * * *'
+@description('Recordatorio de guardar la frase de recuperación (UTC; 14:30 = 9:30 en Panamá)')
+param recoveryRemindersSchedule string = '30 14 * * *'
 @description('Respaldo diario (solo prod; respalda las dos bases). 07:00 UTC = 02:00 en Panamá')
 param backupSchedule string = '0 7 * * *'
 
@@ -331,10 +333,11 @@ resource migrate 'Microsoft.App/jobs@2024-03-01' = {
   }
 }
 
-// Recordatorios y cotizaciones: una pasada y se apaga (node dist/cron.js <tarea>)
+// Recordatorios, cotizaciones y recordatorio de la frase: una pasada y se apaga (node dist/cron.js <tarea>)
 var cronTasks = [
   { name: '${prefix}-reminders', task: 'reminders', schedule: remindersSchedule }
   { name: '${prefix}-rates', task: 'rates', schedule: ratesSchedule }
+  { name: '${prefix}-recovery', task: 'recovery-reminders', schedule: recoveryRemindersSchedule }
 ]
 
 resource crons 'Microsoft.App/jobs@2024-03-01' = [for t in cronTasks: {

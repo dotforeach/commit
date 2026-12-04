@@ -8,7 +8,7 @@ Objetivo: que nadie fuera del hogar (ni el administrador, ni el dueño del servi
 |---|---|---|
 | **Contraseña de login** | Autenticación (`@nestjs/authentication`, scrypt) | Sí, por TLS; se guarda solo su hash |
 | **Clave de descifrado** | Deriva la clave que abre las claves privadas del usuario | **Nunca** |
-| **Frase de recuperación** (24 palabras, BIP39) | Copia alternativa para abrir las claves privadas | **Nunca**; se muestra una sola vez al registrarse |
+| **Frase de recuperación** (24 palabras, BIP39) | Copia alternativa para abrir las claves privadas | **Nunca** (ni por correo); se muestra una sola vez al registrarse o al generar una nueva |
 
 ## Jerarquía de claves
 
@@ -75,6 +75,10 @@ sequenceDiagram
 **Recuperación**:
 1. Con la frase de recuperación: abre las privadas y define una clave de descifrado nueva. No se pierde nada.
 2. Sin clave ni frase: el usuario resetea sus claves (`keyVersion + 1`). Sus membresías pasan a `PENDING_KEY` y otro miembro ACTIVE (OWNER/ADMIN) del hogar le vuelve a compartir la clave. **Los hogares donde era el único miembro (incluido el personal) se pierden**: nadie más tenía la clave.
+
+**Frase perdida o expuesta** (*Ajustes → Nueva frase*, `/ajustes/frase`): con la clave de descifrado se abren las privadas, el navegador genera 24 palabras nuevas y vuelve a cifrar las privadas con la nueva RK (sal nueva). Se envía solo `recovery` a `PUT /api/me/keys`, firmado con la clave privada; la frase anterior deja de abrirlas. El usuario confirma 3 palabras antes de activarla. La hoja para imprimir (PDF) se arma en el navegador.
+
+**Recordatorio**: 7 días después del registro (con el correo confirmado) se envía un único correo que invita a revisar que la frase esté guardada o a generar una nueva. **Nunca incluye la frase**: el servidor no la conoce y el correo no es un lugar seguro para guardarla.
 
 **Contraseña de ingreso olvidada**: se restablece con un enlace por correo (1 h, un solo uso) y se cierran todas las sesiones. No afecta los datos: siguen cifrados con la clave de descifrado, que nunca pasa por el servidor. Por eso ningún correo puede devolver el acceso a los datos; para eso existe la frase de recuperación.
 

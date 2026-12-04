@@ -13,23 +13,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RegistrationService } from '../../../core/auth/registration.service';
-import { generateRecoveryPhrase, sameWord } from '../../../core/crypto/recovery-phrase';
+import { generateRecoveryPhrase, pickCheckPositions, sameWord } from '../../../core/crypto/recovery-phrase';
+import { RECOVERY_SHEET_FILENAME, recoverySheetPdf, type RecoverySheetLabels } from '../../../core/crypto/recovery-sheet';
+import { downloadBlob } from '../../../shared/download';
 import { differentFrom, matchValidator } from '../../../shared/validators';
 
 /** Panamá primero (dólar); el resto, por cercanía. */
 const CURRENCIES = ['USD', 'PAB', 'COP', 'CRC', 'MXN', 'GTQ', 'DOP', 'HNL', 'NIO', 'PEN', 'BRL', 'CLP', 'ARS', 'UYU', 'PYG', 'BOB', 'EUR'];
-
-/** Tres posiciones distintas al azar (1..24) para confirmar que la frase fue anotada. */
-function pickPositions(): number[] {
-  const all = Array.from({ length: 24 }, (_, i) => i);
-  const picked: number[] = [];
-  const random = new Uint32Array(3);
-  crypto.getRandomValues(random);
-  for (const r of random) picked.push(all.splice(r % all.length, 1)[0]);
-  return picked.sort((a, b) => a - b);
-}
 
 @Component({
   selector: 'app-register',
@@ -54,10 +46,12 @@ export class Register {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly registration = inject(RegistrationService);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
 
   readonly currencies = CURRENCIES;
   readonly phrase = signal(generateRecoveryPhrase());
-  readonly positions = signal(pickPositions());
+  readonly positions = signal(pickCheckPositions());
+  readonly copied = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly phraseText = computed(() => this.phrase().join(' '));
@@ -98,15 +92,14 @@ export class Register {
 
   async copyPhrase() {
     await navigator.clipboard.writeText(this.phraseText());
+    this.copied.set(true);
   }
 
-  downloadPhrase() {
-    const numbered = this.phrase().map((w, i) => `${String(i + 1).padStart(2, ' ')}. ${w}`).join('\n');
-    const blob = new Blob([`Commit — frase de recuperación\n\n${numbered}\n`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'frase-de-recuperacion.txt' });
-    a.click();
-    URL.revokeObjectURL(url);
+  /** Hoja para imprimir, generada en el navegador: la frase no pasa por el servidor. */
+  async downloadPhrase() {
+    const { displayName, email } = this.account.getRawValue();
+    const labels = this.transloco.translateObject('recoverySheet') as RecoverySheetLabels;
+    downloadBlob(RECOVERY_SHEET_FILENAME, await recoverySheetPdf(this.phrase(), { displayName: displayName.trim(), email: email.trim() }, labels));
   }
 
   async submit() {
