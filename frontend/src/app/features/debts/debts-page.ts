@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -27,11 +28,19 @@ import { TransactionDialog, type TransactionPrefill } from '../transactions/tran
 import { TransactionsService } from '../transactions/transactions.service';
 import { frenchPayment, simulatePayoff, toMoney } from './debt-math';
 import { DebtDialog } from './debt-dialog/debt-dialog';
-import type { Debt } from './debt.model';
+import { isCritical, type Debt } from './debt.model';
+import { DEBT_SORTS, isDebtSort, sortDebts, type DebtSort } from './debt-sort';
 import { DebtsService } from './debts.service';
 import { RatesService } from '../rates/rates.service';
 import { PaymentDialog } from './payment-dialog/payment-dialog';
 import { ScheduleDialog } from './schedule-dialog/schedule-dialog';
+
+const SORT_KEY = 'commit.debts.sort';
+
+function readSort(): DebtSort {
+  const saved = localStorage.getItem(SORT_KEY);
+  return isDebtSort(saved) ? saved : 'balanceDesc';
+}
 
 @Component({
   selector: 'app-debts-page',
@@ -48,6 +57,7 @@ import { ScheduleDialog } from './schedule-dialog/schedule-dialog';
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
+    MatSelectModule,
   ],
   templateUrl: './debts-page.html',
   styleUrl: './debts-page.scss',
@@ -69,8 +79,26 @@ export class DebtsPage implements OnInit {
   readonly loading = signal(true);
   readonly loadError = signal(false);
   readonly extra = signal('0');
+  readonly sorts = DEBT_SORTS;
+  readonly sort = signal<DebtSort>(readSort());
+  readonly isCritical = isCritical;
 
-  readonly active = computed(() => this.debts.debts().filter((d) => d.status === 'ACTIVE'));
+  /** Activas, en el orden elegido. Los saldos se comparan en la moneda principal (si hay cotización). */
+  readonly active = computed(() => {
+    const base = this.household.baseCurrency();
+    const converter = this.rates.converter();
+    const rows = this.debts
+      .debts()
+      .filter((d) => d.status === 'ACTIVE')
+      .map((d) => ({
+        debt: d,
+        name: d.name,
+        balance: Number(this.debts.balance(d)) * (converter.rate(d.currency, base) ?? 1),
+        annualRate: Number(d.annualRate ?? 0),
+        paymentDay: d.paymentDay,
+      }));
+    return sortDebts(rows, this.sort(), new Date().getDate()).map((r) => r.debt);
+  });
   readonly closed = computed(() => this.debts.debts().filter((d) => d.status !== 'ACTIVE'));
 
   /** Estrategia: solo deudas activas en la moneda principal del hogar (no se mezclan monedas). */
@@ -136,6 +164,11 @@ export class DebtsPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  setSort(sort: DebtSort) {
+    this.sort.set(sort);
+    localStorage.setItem(SORT_KEY, sort);
   }
 
   money(amount: string, currency: string) {

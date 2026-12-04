@@ -84,6 +84,8 @@
         <input matInput formControlName="minimumPayment" inputmode="decimal" />
         <mat-hint>{{ t('fields.minimumPaymentHint') }}</mat-hint>
       </mat-form-field>
+      <mat-checkbox formControlName="critical" data-testid="debt-critical">{{ t('fields.critical') }}</mat-checkbox>
+      <p class="hint">{{ t('fields.criticalHint') }}</p>
       @if (editing) {
         <mat-form-field>
           <mat-label>{{ t('fields.status') }}</mat-label>

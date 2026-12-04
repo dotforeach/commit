@@ -3105,7 +3105,7 @@ export interface operations {
                     /** Format: uuid */
                     accountId: string | null;
                     /** @enum {string} */
-                    kind: "PERSONAL_LOAN" | "MORTGAGE" | "CAR_LOAN" | "CREDIT_CARD_BALANCE" | "FAMILY_OR_FRIEND" | "OTHER";
+                    kind: "PERSONAL_LOAN" | "MORTGAGE" | "CAR_LOAN" | "TAX" | "CREDIT_CARD_BALANCE" | "FAMILY_OR_FRIEND" | "OTHER";
                     currency: string;
                     /** @enum {string} */
                     rateType: "FIXED" | "VARIABLE" | "INDEXED" | "NONE";
@@ -3149,7 +3149,7 @@ export interface operations {
                     /** Format: uuid */
                     accountId: string | null;
                     /** @enum {string} */
-                    kind: "PERSONAL_LOAN" | "MORTGAGE" | "CAR_LOAN" | "CREDIT_CARD_BALANCE" | "FAMILY_OR_FRIEND" | "OTHER";
+                    kind: "PERSONAL_LOAN" | "MORTGAGE" | "CAR_LOAN" | "TAX" | "CREDIT_CARD_BALANCE" | "FAMILY_OR_FRIEND" | "OTHER";
                     currency: string;
                     /** @enum {string} */
                     rateType: "FIXED" | "VARIABLE" | "INDEXED" | "NONE";

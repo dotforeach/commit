@@ -65,6 +65,25 @@ test('deudas: préstamo, pago con capital/interés, estrategia, cuotas y resumen
   await expect(strategy.locator('[data-strategy="snowball"]')).toContainText('Orden: Tío → Préstamo BNA');
   await expect(strategy.locator('[data-strategy="avalanche"]')).toContainText('Orden: Préstamo BNA → Tío');
 
+  // Orden de la lista: mayor saldo por defecto; se puede cambiar
+  const order = () => page.locator('li[data-debt]').evaluateAll((els) => els.map((e) => e.getAttribute('data-debt')));
+  await expect.poll(order).toEqual(['Préstamo BNA', 'Tío']);
+  await page.getByTestId('debts-sort').click();
+  await page.getByRole('option', { name: 'Menor saldo', exact: true }).click();
+  await expect.poll(order).toEqual(['Tío', 'Préstamo BNA']);
+
+  // Críticas: impuestos (y casa/auto) se marcan solas al elegir el tipo; se puede desmarcar
+  await page.getByRole('button', { name: 'Nueva deuda' }).click();
+  const critical = page.getByRole('dialog').getByTestId('debt-critical').getByRole('checkbox');
+  await expect(critical).not.toBeChecked();
+  await pick(page, 'Tipo', 'Impuestos o gobierno');
+  await expect(critical).toBeChecked();
+  await pick(page, 'Tipo', 'Préstamo personal');
+  await expect(critical).not.toBeChecked();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('debt-critical-badge')).toHaveCount(0);
+
   // El pago quedó como movimiento marcado, sin opción de editar
   await page.getByRole('link', { name: 'Movimientos' }).click();
   const paymentTx = page.locator('li[data-tx="Cuota Préstamo BNA"]');
@@ -119,4 +138,23 @@ test('deudas: préstamo, pago con capital/interés, estrategia, cuotas y resumen
   await expect(loan.getByTestId('debt-balance')).toHaveText('$1,000,000.00');
   await page.getByRole('link', { name: 'Movimientos' }).click();
   await expect(page.locator('li[data-tx="Cuota Préstamo BNA"]')).toHaveCount(0);
+});
+
+test('deudas críticas: impuestos se guardan marcados y con insignia', async ({ page }) => {
+  await registerViaUi(page, {
+    name: 'Ivo Impuestos',
+    email: `e2e-debts-tax-${Date.now()}@example.com`,
+    password: 'contraseña-de-ingreso-1',
+    passphrase: 'clave de descifrado de impuestos',
+  });
+  await page.getByRole('link', { name: 'Deudas' }).click();
+  await newDebt(page, { name: 'Impuesto de inmueble', amount: '1,200', kind: 'Impuestos o gobierno', minimum: '100' });
+  await newDebt(page, { name: 'Préstamo personal', amount: '5,000', minimum: '200' });
+  await expect(page.locator('li[data-debt="Impuesto de inmueble"]').getByTestId('debt-critical-badge')).toHaveText('Crítica');
+  await expect(page.locator('li[data-debt="Préstamo personal"]').getByTestId('debt-critical-badge')).toHaveCount(0);
+
+  // Al editar, la marca se conserva (va cifrada en la deuda)
+  await page.locator('li[data-debt="Impuesto de inmueble"]').getByRole('button', { name: 'Acciones de Impuesto de inmueble' }).click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  await expect(page.getByRole('dialog').getByTestId('debt-critical').getByRole('checkbox')).toBeChecked();
 });

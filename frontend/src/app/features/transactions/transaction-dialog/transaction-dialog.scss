@@ -33,6 +33,12 @@
   color: var(--mat-sys-error);
 }
 
+.hint {
+  margin: -4px 0 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 mat-spinner {
   display: inline-block;
   margin-right: 8px;

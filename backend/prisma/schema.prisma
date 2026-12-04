@@ -665,6 +665,7 @@ enum DebtKind {
   PERSONAL_LOAN
   MORTGAGE
   CAR_LOAN
+  TAX // impuestos, tasas y multas del gobierno
   CREDIT_CARD_BALANCE
   FAMILY_OR_FRIEND
   OTHER

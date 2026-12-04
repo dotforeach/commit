@@ -8,6 +8,7 @@ import { shiftMonth, statementMonthOf } from '../cards/card-cycle';
 import { estimateStatement } from '../cards/card-statement';
 import { InstallmentsService } from '../cards/installments.service';
 import { frenchPayment } from '../debts/debt-math';
+import { isCritical } from '../debts/debt.model';
 import { DebtsService } from '../debts/debts.service';
 import { lastFullMonths, ProgressService } from '../progress/progress.service';
 import { RatesService } from '../rates/rates.service';
@@ -101,6 +102,7 @@ export class PlanService {
           minimumPayment: toBase(min, d.currency),
           paymentDay: d.paymentDay,
           inflationExposed: d.currency === base,
+          critical: isCritical(d),
         };
       });
 

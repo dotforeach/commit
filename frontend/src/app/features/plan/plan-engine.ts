@@ -5,7 +5,7 @@ import type { RateType } from '../debts/debt.model';
  * Plan mágico: qué hacer con la plata del mes, en orden de prioridad. Se calcula en el navegador
  * con los datos descifrados (nada sale del dispositivo). Montos en la moneda principal del hogar.
  *
- * Escalera: 1) mínimos (no caer en mora) · 2) total de las tarjetas · 3) mini fondo de emergencia
+ * Escalera: 1) mínimos (no caer en mora; si no alcanza, primero los de las deudas críticas) · 2) total de las tarjetas · 3) mini fondo de emergencia
  * (1 mes de gastos) · 4) adelantar deudas caras (avalancha; con tasas parecidas, la de menor saldo)
  * · 5) fondo completo (3 meses) · 6) metas con fecha · 7) invertir lo que sobra.
  */
@@ -20,6 +20,8 @@ export interface PlanDebt {
   paymentDay: number | null;
   /** En la moneda principal: le afecta la inflación que ingresó la persona. */
   inflationExposed: boolean;
+  /** Si se deja de pagar se pierde un bien (casa, auto) o hay sanciones (impuestos). */
+  critical: boolean;
 }
 
 export interface PlanInput {
@@ -37,8 +39,8 @@ export interface PlanInput {
 }
 
 export type PlanStep =
-  | { kind: 'minimums'; amount: number; items: { debtId: string; name: string; amount: number; paymentDay: number | null }[] }
-  | { kind: 'shortfall'; amount: number }
+  | { kind: 'minimums'; amount: number; items: { debtId: string; name: string; amount: number; paymentDay: number | null; critical: boolean }[] }
+  | { kind: 'shortfall'; amount: number; uncovered: { debtId: string; name: string; amount: number }[] }
   | { kind: 'cards'; amount: number; items: { accountId: string; name: string; due: number; dueDate: string }[] }
   | { kind: 'miniFund'; amount: number; target: number; saved: number }
   | { kind: 'prepay'; amount: number; debtId: string; name: string; effectiveRate: number }
@@ -88,15 +90,23 @@ export function buildPlan(input: PlanInput): PlanResult {
     return amount;
   };
 
-  // 1) Mínimos, por día de pago
+  // 1) Mínimos: primero los de las deudas críticas, después por día de pago
   const minimums = active
     .filter((d) => d.minimumPayment > 0)
-    .map((d) => ({ debtId: d.id, name: d.name, amount: round2(Math.min(d.minimumPayment, d.balance)), paymentDay: d.paymentDay }))
-    .sort((a, b) => (a.paymentDay ?? 99) - (b.paymentDay ?? 99));
+    .map((d) => ({ debtId: d.id, name: d.name, amount: round2(Math.min(d.minimumPayment, d.balance)), paymentDay: d.paymentDay, critical: d.critical }))
+    .sort((a, b) => Number(b.critical) - Number(a.critical) || (a.paymentDay ?? 99) - (b.paymentDay ?? 99));
   const minTotal = round2(minimums.reduce((s, m) => s + m.amount, 0));
   if (minimums.length > 0) steps.push({ kind: 'minimums', amount: minTotal, items: minimums });
   if (minTotal > left) {
-    steps.push({ kind: 'shortfall', amount: round2(minTotal - Math.max(left, 0)) });
+    // No alcanza: se cubren en ese orden y se listan los que quedan (total o parcialmente) sin cubrir.
+    let available = Math.max(left, 0);
+    const uncovered: { debtId: string; name: string; amount: number }[] = [];
+    for (const m of minimums) {
+      const paid = Math.min(m.amount, available);
+      available -= paid;
+      if (m.amount - paid > 0.005) uncovered.push({ debtId: m.debtId, name: m.name, amount: round2(m.amount - paid) });
+    }
+    steps.push({ kind: 'shortfall', amount: round2(minTotal - Math.max(left, 0)), uncovered });
     left = 0;
   } else {
     left = round2(left - minTotal);
@@ -113,9 +123,14 @@ export function buildPlan(input: PlanInput): PlanResult {
     if (amount > 0) steps.push({ kind: 'miniFund', amount, target: miniTarget, saved: input.emergencySaved });
   }
 
-  // 4) Adelantar deudas: solo las que cuestan de verdad (costo real > 0)
+  // 4) Adelantar deudas: solo las que cuestan de verdad (costo real > 0). Avalancha: la más cara
+  //    primero; con tasas parecidas, la crítica y después la de menor saldo.
   const rated = active.map((d) => ({ d, rate: effectiveRate(d, input.monthlyInflation) }));
-  const worth = rated.filter((x) => x.rate > 0).sort((a, b) => (Math.abs(a.rate - b.rate) < SIMILAR_RATE ? a.d.balance - b.d.balance : b.rate - a.rate));
+  const worth = rated
+    .filter((x) => x.rate > 0)
+    .sort((a, b) =>
+      Math.abs(a.rate - b.rate) < SIMILAR_RATE ? Number(b.d.critical) - Number(a.d.critical) || a.d.balance - b.d.balance : b.rate - a.rate,
+    );
   const notWorth = rated.filter((x) => x.rate <= 0);
   const prepayOrder: string[] = [];
   let prepayTotal = 0;
