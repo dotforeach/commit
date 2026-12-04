@@ -1,0 +1,102 @@
+<ng-container *transloco="let t; prefix: 'newRecoveryPhrase'">
+  <mat-card class="auth-card" [class.wide]="stage() === 'show'" appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar fontSet="material-symbols-outlined" aria-hidden="true">key</mat-icon>
+      <mat-card-title>{{ t('title') }}</mat-card-title>
+      <mat-card-subtitle>{{ t('subtitle') }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @switch (stage()) {
+        @case ('unlock') {
+          <form [formGroup]="unlockForm" class="form" (ngSubmit)="unlock()">
+            <p>{{ t('unlockIntro') }}</p>
+            <mat-form-field>
+              <mat-label>{{ t('passphrase') }}</mat-label>
+              <input matInput type="password" formControlName="passphrase" autocomplete="off" #pw />
+              <app-password-toggle matSuffix [for]="pw" />
+            </mat-form-field>
+            @if (error(); as key) {
+              <p class="error" role="alert">{{ t(key) }}</p>
+            }
+            <div class="actions">
+              <a mat-button routerLink="/ajustes">{{ t('cancel') }}</a>
+              <button mat-flat-button type="submit" [disabled]="busy() || unlockForm.invalid">
+                @if (busy()) {
+                  <mat-spinner diameter="18" />
+                }
+                {{ t('continue') }}
+              </button>
+            </div>
+          </form>
+        }
+        @case ('show') {
+          <form [formGroup]="saved" class="form" (ngSubmit)="toCheck()">
+            <p>{{ t('showIntro') }}</p>
+            <ol class="phrase" [attr.aria-label]="t('title')">
+              @for (word of phrase(); track $index) {
+                <li><span class="n">{{ $index + 1 }}</span>{{ word }}</li>
+              }
+            </ol>
+            <ng-container *transloco="let r; prefix: 'register.phrase'">
+              <div class="phrase-actions">
+                <button mat-stroked-button type="button" (click)="copyPhrase()">
+                  <mat-icon fontSet="material-symbols-outlined">content_copy</mat-icon>{{ r('copy') }}
+                </button>
+                <button mat-stroked-button type="button" (click)="downloadPhrase()" data-testid="phrase-pdf">
+                  <mat-icon fontSet="material-symbols-outlined">print</mat-icon>{{ r('download') }}
+                </button>
+              </div>
+              <p class="note">{{ copied() ? r('copied') : r('downloadNote') }}</p>
+            </ng-container>
+            <p class="warning">{{ t('warning') }}</p>
+            <mat-checkbox formControlName="confirmed">{{ t('confirm') }}</mat-checkbox>
+            <div class="actions">
+              <a mat-button routerLink="/ajustes">{{ t('cancel') }}</a>
+              <button mat-flat-button type="submit" [disabled]="saved.invalid">{{ t('next') }}</button>
+            </div>
+          </form>
+        }
+        @case ('check') {
+          <form [formGroup]="check" class="form" (ngSubmit)="save()">
+            <p>{{ t('checkIntro') }}</p>
+            @for (pos of positions(); track pos; let i = $index) {
+              <mat-form-field>
+                <mat-label>{{ t('word', { n: pos + 1 }) }}</mat-label>
+                <input matInput [formControlName]="'w' + i" autocomplete="off" autocapitalize="none" spellcheck="false" />
+              </mat-form-field>
+            }
+            @if (check.valid && !checkMatches()) {
+              <p class="error">{{ t('errors.mismatch') }}</p>
+            }
+            @if (error(); as key) {
+              <p class="error" role="alert">{{ t(key) }}</p>
+            }
+            <div class="actions">
+              <button mat-button type="button" (click)="stage.set('show')" [disabled]="busy()">{{ t('back') }}</button>
+              <button mat-flat-button type="submit" [disabled]="busy() || !check.valid || !checkMatches()">
+                @if (busy()) {
+                  <mat-spinner diameter="18" />
+                  {{ t('saving') }}
+                } @else {
+                  {{ t('save') }}
+                }
+              </button>
+            </div>
+          </form>
+        }
+        @case ('done') {
+          <div class="callout" role="status" data-testid="recovery-done">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>
+            <div>
+              <p><strong>{{ t('doneTitle') }}</strong></p>
+              <p>{{ t('done') }}</p>
+            </div>
+          </div>
+          <div class="actions">
+            <a mat-flat-button routerLink="/ajustes">{{ t('backToSettings') }}</a>
+          </div>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+</ng-container>

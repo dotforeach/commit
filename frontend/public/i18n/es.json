@@ -112,9 +112,11 @@
       "label": "Frase de recuperación",
       "intro": "Estas 24 palabras son la única forma de recuperar tus datos si olvidas la clave de descifrado. Anótalas en papel, en orden, y guárdalas en un lugar seguro.",
       "copy": "Copiar",
-      "download": "Descargar .txt",
+      "download": "Descargar PDF para imprimir",
       "warning": "No la compartas con nadie. Quien tenga esta frase puede leer tus finanzas. No la vamos a volver a mostrar.",
-      "confirm": "Guardé mi frase de recuperación en un lugar seguro"
+      "confirm": "Guardé mi frase de recuperación en un lugar seguro",
+      "downloadNote": "Imprímela y borra el archivo. No la guardes en tu correo ni en la nube.",
+      "copied": "Copiada. Pégala en tu gestor de contraseñas y bórrala del portapapeles."
     },
     "check": {
       "label": "Confirmar frase",
@@ -1985,6 +1987,9 @@
     "passphraseTitle": "Clave de descifrado",
     "passphraseNote": "Abre tus datos cifrados. Te avisaremos por correo cuando cambie.",
     "changePassphrase": "Cambiar",
+    "recoveryTitle": "Frase de recuperación",
+    "recoveryNote": "Si la perdiste o crees que alguien la vio, genera una nueva. La anterior deja de servir.",
+    "newRecovery": "Generar nueva",
     "sessionsTitle": "Sesiones",
     "sessionsNote": "Cierra la sesión en todos tus dispositivos, incluido este.",
     "revokeAll": "Cerrar en todos lados",
@@ -2237,5 +2242,44 @@
     "pick": "Elige una conversación.",
     "someone": "Alguien",
     "error": "No se pudo enviar o cargar. Revisa tu conexión."
+  },
+  "recoverySheet": {
+    "title": "Commit · Hoja de recuperación",
+    "subtitle": "Estas 24 palabras abren tus datos si olvidas tu clave de descifrado. Nosotros no las tenemos y no podemos recuperarlas por ti.",
+    "account": "Cuenta",
+    "generated": "Generada el",
+    "howTitle": "Cómo cuidarla y usarla",
+    "how": [
+      "Guárdala impresa en un lugar seguro, fuera de tu computadora, tu correo y la nube.",
+      "No la compartas con nadie. Commit nunca te la va a pedir por correo, teléfono ni WhatsApp.",
+      "Para usarla: ingresa a Commit, en «Desbloquear tus datos» elige «¿Olvidaste tu clave de descifrado?» y escribe las 24 palabras en orden.",
+      "Si generas una frase nueva en Ajustes, esta deja de servir: destruye esta hoja."
+    ],
+    "footer": "Generada en tu dispositivo. Commit no guarda ni envía esta frase."
+  },
+  "newRecoveryPhrase": {
+    "title": "Nueva frase de recuperación",
+    "subtitle": "Si perdiste tu frase o crees que alguien la vio, genera una nueva. Tus datos no cambian.",
+    "unlockIntro": "Para generarla, confirma tu clave de descifrado.",
+    "passphrase": "Clave de descifrado",
+    "continue": "Continuar",
+    "cancel": "Cancelar",
+    "showIntro": "Esta es tu frase nueva. Anótala o descarga la hoja para imprimir, en orden. La anterior dejará de servir cuando termines.",
+    "warning": "No la compartas con nadie. No la vamos a volver a mostrar.",
+    "confirm": "Guardé mi frase nueva en un lugar seguro",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "checkIntro": "Para confirmar que la guardaste, escribe estas palabras:",
+    "word": "Palabra n.º {{n}}",
+    "save": "Activar frase nueva",
+    "saving": "Guardando…",
+    "doneTitle": "Listo: tu frase nueva está activa",
+    "done": "La frase anterior ya no sirve. Te enviamos un aviso por correo, sin la frase.",
+    "backToSettings": "Volver a Ajustes",
+    "errors": {
+      "wrongPassphrase": "Clave de descifrado incorrecta.",
+      "mismatch": "Alguna palabra no coincide. Revisa la frase.",
+      "generic": "No pudimos guardar la frase nueva. Prueba de nuevo."
+    }
   }
 }

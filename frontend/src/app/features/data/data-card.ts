@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { downloadBlob } from '../../shared/download';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -148,7 +149,7 @@ export class DataCard {
       report.rows = report.rows.map((r) => ({ ...r, type: label('transactions.types', r.type) }));
       const labels = this.transloco.translateObject('data.report') as ReportLabels;
       const file = await buildExport(backup, report, [...this.selected()], labels);
-      download(file.name, file.blob);
+      downloadBlob(file.name, file.blob);
     } catch {
       this.exportError.set(true);
     } finally {
@@ -195,13 +196,3 @@ export class DataCard {
   }
 }
 
-function download(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
