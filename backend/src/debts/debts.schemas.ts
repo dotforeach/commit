@@ -7,7 +7,7 @@ const encryptedPayload = base64Bytes({ min: 1 + 24 + 16, max: 16 * 1024 });
 /** payload cifrado: { name, lender, originalAmount, annualRate, indexName, minimumPayment } */
 const debtFields = {
   accountId: z.uuid().nullable(),
-  kind: z.enum(['PERSONAL_LOAN', 'MORTGAGE', 'CAR_LOAN', 'CREDIT_CARD_BALANCE', 'FAMILY_OR_FRIEND', 'OTHER']),
+  kind: z.enum(['PERSONAL_LOAN', 'MORTGAGE', 'CAR_LOAN', 'TAX', 'CREDIT_CARD_BALANCE', 'FAMILY_OR_FRIEND', 'OTHER']),
   currency: z.string().trim().toUpperCase().min(3).max(10),
   rateType: z.enum(['FIXED', 'VARIABLE', 'INDEXED', 'NONE']),
   amortization: z.enum(['FRENCH', 'GERMAN', 'BULLET', 'CUSTOM']),

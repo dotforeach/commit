@@ -3016,6 +3016,7 @@
                       "PERSONAL_LOAN",
                       "MORTGAGE",
                       "CAR_LOAN",
+                      "TAX",
                       "CREDIT_CARD_BALANCE",
                       "FAMILY_OR_FRIEND",
                       "OTHER"
@@ -3159,6 +3160,7 @@
                       "PERSONAL_LOAN",
                       "MORTGAGE",
                       "CAR_LOAN",
+                      "TAX",
                       "CREDIT_CARD_BALANCE",
                       "FAMILY_OR_FRIEND",
                       "OTHER"

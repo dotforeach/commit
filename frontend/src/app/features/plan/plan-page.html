@@ -33,10 +33,26 @@
                   <ul class="items">
                     @for (i of s.items; track i.debtId) {
                       <li>
-                        <span>{{ i.name }}</span><span>{{ money(i.amount) }}@if (i.paymentDay) { · {{ t('day', { day: i.paymentDay }) }}}</span>
+                        <span>
+                          {{ i.name }}
+                          @if (i.critical) {
+                            <span class="badge" data-testid="plan-critical">{{ t('critical') }}</span>
+                          }
+                        </span>
+                        <span>{{ money(i.amount) }}@if (i.paymentDay) { · {{ t('day', { day: i.paymentDay }) }}}</span>
                       </li>
                     }
                   </ul>
+                }
+                @case ('shortfall') {
+                  @if (s.uncovered.length > 0) {
+                    <p class="why">{{ t('uncovered') }}</p>
+                    <ul class="items" data-testid="plan-uncovered">
+                      @for (i of s.uncovered; track i.debtId) {
+                        <li><span>{{ i.name }}</span><span>{{ money(i.amount) }}</span></li>
+                      }
+                    </ul>
+                  }
                 }
                 @case ('cards') {
                   <ul class="items">

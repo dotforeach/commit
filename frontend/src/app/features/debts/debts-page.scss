@@ -65,3 +65,26 @@
   font-variant-numeric: tabular-nums;
   margin-bottom: 8px;
 }
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  .sort-field {
+    width: 220px;
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-small);
+  vertical-align: middle;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}

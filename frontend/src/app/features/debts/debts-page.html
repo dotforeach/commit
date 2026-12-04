@@ -31,14 +31,29 @@
     }
 
     @if (active().length > 0) {
-      <h3 class="section">{{ t('activeTitle') }}</h3>
+      <div class="section-head">
+        <h3 class="section">{{ t('activeTitle') }}</h3>
+        <mat-form-field class="sort-field" subscriptSizing="dynamic">
+          <mat-label>{{ t('sort.label') }}</mat-label>
+          <mat-select [value]="sort()" (valueChange)="setSort($event)" data-testid="debts-sort">
+            @for (s of sorts; track s) {
+              <mat-option [value]="s">{{ t('sort.' + s) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
       <ul class="list">
         @for (d of active(); track d.id) {
           <li class="debt" [attr.data-debt]="d.name">
             <div class="debt-head">
               <mat-icon class="type-icon" fontSet="material-symbols-outlined" aria-hidden="true">request_quote</mat-icon>
               <div class="info">
-                <span class="name">{{ d.name }}</span>
+                <span class="name">
+                  {{ d.name }}
+                  @if (isCritical(d)) {
+                    <span class="badge" data-testid="debt-critical-badge" [attr.title]="t('criticalHelp')">{{ t('critical') }}</span>
+                  }
+                </span>
                 <span class="meta">
                   {{ t('kinds.' + d.kind) }}
                   @if (d.lender) {

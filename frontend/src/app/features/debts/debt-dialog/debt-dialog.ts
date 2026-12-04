@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,7 +15,7 @@ import { fromIsoDate, toIsoDate } from '../../../core/dates/dates';
 import { HouseholdContextService } from '../../../core/households/household-context.service';
 import { compareDecimals, parseDecimalInput, toInputValue } from '../../../core/money/decimal';
 import type { Amortization } from '../debt-math';
-import type { Debt, DebtDraft, DebtKind, DebtStatus, RateType } from '../debt.model';
+import { CRITICAL_KINDS, isCritical, type Debt, type DebtDraft, type DebtKind, type DebtStatus, type RateType } from '../debt.model';
 import { DebtsService } from '../debts.service';
 
 const amount = (required: boolean) => (c: AbstractControl<string>): ValidationErrors | null => {
@@ -43,7 +44,7 @@ export const fractionToPercent = (fraction: string) => shiftPoint(fraction, -2);
 
 @Component({
   selector: 'app-debt-dialog',
-  imports: [ReactiveFormsModule, TranslocoDirective, MatButtonModule, MatDatepickerModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
+  imports: [ReactiveFormsModule, TranslocoDirective, MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
   templateUrl: './debt-dialog.html',
   styleUrl: '../../transactions/transaction-dialog/transaction-dialog.scss',
 })
@@ -56,7 +57,7 @@ export class DebtDialog {
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
-  readonly kinds: DebtKind[] = ['PERSONAL_LOAN', 'MORTGAGE', 'CAR_LOAN', 'CREDIT_CARD_BALANCE', 'FAMILY_OR_FRIEND', 'OTHER'];
+  readonly kinds: DebtKind[] = ['PERSONAL_LOAN', 'MORTGAGE', 'CAR_LOAN', 'TAX', 'CREDIT_CARD_BALANCE', 'FAMILY_OR_FRIEND', 'OTHER'];
   readonly rateTypes: RateType[] = ['FIXED', 'VARIABLE', 'INDEXED', 'NONE'];
   readonly systems: Amortization[] = ['FRENCH', 'GERMAN', 'BULLET', 'CUSTOM'];
   readonly statuses: DebtStatus[] = ['ACTIVE', 'PAID_OFF', 'DEFAULTED', 'CANCELLED'];
@@ -76,7 +77,15 @@ export class DebtDialog {
     paymentDay: [this.e?.paymentDay ?? (null as number | null), [Validators.min(1), Validators.max(31)]],
     minimumPayment: [this.e?.minimumPayment ? toInputValue(this.e.minimumPayment) : '', amount(false)],
     status: [this.e?.status ?? ('ACTIVE' as DebtStatus)],
+    critical: [this.e ? isCritical(this.e) : false],
   });
+
+  constructor() {
+    // Mientras la persona no toque la casilla, sigue al tipo (hipoteca, auto e impuestos: críticas).
+    this.form.controls.kind.valueChanges.subscribe((kind) => {
+      if (!this.form.controls.critical.dirty) this.form.controls.critical.setValue(CRITICAL_KINDS.includes(kind));
+    });
+  }
 
   async save() {
     if (this.form.invalid || this.busy()) return;
@@ -99,6 +108,7 @@ export class DebtDialog {
       startDate: toIsoDate(v.startDate),
       paymentDay: v.paymentDay || null,
       status: v.status,
+      critical: v.critical,
       accountId: this.e?.accountId ?? null,
     };
     try {

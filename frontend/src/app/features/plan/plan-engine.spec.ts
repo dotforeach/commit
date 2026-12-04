@@ -9,6 +9,7 @@ const debt = (over: Partial<PlanDebt>): PlanDebt => ({
   minimumPayment: 10_000,
   paymentDay: 10,
   inflationExposed: true,
+  critical: false,
   ...over,
 });
 const base = (over: Partial<PlanInput> = {}): PlanInput => ({
@@ -85,6 +86,34 @@ describe('buildPlan', () => {
     const p = buildPlan(base({ avgIncome: 705_000, debts: [debt({ minimumPayment: 20_000 })] }));
     expect(p.steps.find((s) => s.kind === 'shortfall')!.amount).toBe(15_000);
     expect(kinds(p)).toEqual(['minimums', 'shortfall']);
+  });
+
+  it('si no alcanza, cubre primero los mínimos de las deudas críticas y lista los que quedan sin cubrir', () => {
+    const p = buildPlan(
+      base({
+        avgIncome: 725_000, // 25k para mínimos
+        debts: [
+          debt({ id: 'tarjeta', name: 'Tarjeta', minimumPayment: 15_000, paymentDay: 1 }),
+          debt({ id: 'auto', name: 'Auto', minimumPayment: 20_000, paymentDay: 20, critical: true }),
+        ],
+      }),
+    );
+    const mins = p.steps.find((s) => s.kind === 'minimums')!;
+    expect(mins.kind === 'minimums' && mins.items.map((i) => i.debtId)).toEqual(['auto', 'tarjeta']);
+    const short = p.steps.find((s) => s.kind === 'shortfall')!;
+    expect(short.kind === 'shortfall' && short.uncovered).toEqual([{ debtId: 'tarjeta', name: 'Tarjeta', amount: 10_000 }]);
+  });
+
+  it('el extra sigue la avalancha: una crítica barata no pasa delante de una cara; con tasas parecidas, sí', () => {
+    const order = (debts: PlanDebt[]) =>
+      buildPlan(base({ avgIncome: 800_000, debts })).steps.filter((s) => s.kind === 'prepay').map((s) => (s as { debtId: string }).debtId);
+    expect(order([debt({ id: 'auto', annualRate: 0.1, critical: true, minimumPayment: 0 }), debt({ id: 'tarjeta', annualRate: 0.6, minimumPayment: 0 })])[0]).toBe('tarjeta');
+    expect(
+      order([
+        debt({ id: 'chica', annualRate: 0.6, balance: 20_000, minimumPayment: 0 }),
+        debt({ id: 'impuestos', annualRate: 0.59, balance: 50_000, critical: true, minimumPayment: 0 }),
+      ])[0],
+    ).toBe('impuestos');
   });
 
   it('el impacto compara contra pagar solo mínimos', () => {

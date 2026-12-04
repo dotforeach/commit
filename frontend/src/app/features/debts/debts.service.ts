@@ -101,6 +101,7 @@ export class DebtsService {
       annualRate: d.annualRate,
       indexName: d.indexName,
       minimumPayment: d.minimumPayment,
+      critical: d.critical ?? null,
     };
     return {
       accountId: d.accountId,

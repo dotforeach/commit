@@ -1,6 +1,6 @@
 import type { Amortization } from './debt-math';
 
-export type DebtKind = 'PERSONAL_LOAN' | 'MORTGAGE' | 'CAR_LOAN' | 'CREDIT_CARD_BALANCE' | 'FAMILY_OR_FRIEND' | 'OTHER';
+export type DebtKind = 'PERSONAL_LOAN' | 'MORTGAGE' | 'CAR_LOAN' | 'TAX' | 'CREDIT_CARD_BALANCE' | 'FAMILY_OR_FRIEND' | 'OTHER';
 export type RateType = 'FIXED' | 'VARIABLE' | 'INDEXED' | 'NONE';
 export type DebtStatus = 'ACTIVE' | 'PAID_OFF' | 'DEFAULTED' | 'CANCELLED';
 
@@ -12,6 +12,8 @@ export interface DebtPayload {
   annualRate: string | null;
   indexName: string | null;
   minimumPayment: string | null;
+  /** Crítica: si se deja de pagar se pierde un bien o hay sanciones. Ausente (deudas viejas): según el tipo. */
+  critical?: boolean | null;
 }
 
 export interface PaymentPayload {
@@ -41,6 +43,11 @@ export interface Debt extends DebtPayload {
   revision: string;
   payments: DebtPayment[];
 }
+
+/** Tipos que por defecto se consideran críticos (se pierde la casa o el auto; recargos y embargos). */
+export const CRITICAL_KINDS: readonly DebtKind[] = ['MORTGAGE', 'CAR_LOAN', 'TAX'];
+
+export const isCritical = (d: Pick<Debt, 'kind' | 'critical'>): boolean => d.critical ?? CRITICAL_KINDS.includes(d.kind);
 
 export type DebtDraft = Omit<Debt, 'id' | 'revision' | 'payments'>;
 

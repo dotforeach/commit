@@ -730,6 +730,7 @@
       "PERSONAL_LOAN": "Préstamo personal",
       "MORTGAGE": "Hipotecario",
       "CAR_LOAN": "Prendario (auto)",
+      "TAX": "Impuestos o gobierno",
       "CREDIT_CARD_BALANCE": "Saldo financiado de tarjeta",
       "FAMILY_OR_FRIEND": "Familia o amigos",
       "OTHER": "Otra"
@@ -774,7 +775,9 @@
       "paymentDay": "Día de pago",
       "minimumPayment": "Cuota o pago mínimo",
       "minimumPaymentHint": "Si lo dejas vacío se calcula con el sistema y el plazo.",
-      "status": "Estado"
+      "status": "Estado",
+      "critical": "Es crítica: si dejo de pagar pierdo un bien o hay sanciones",
+      "criticalHint": "Por ejemplo, la casa o el auto (te los pueden quitar) o impuestos (recargos y embargos). Si no alcanza para todas las cuotas, el Plan mágico cubre primero estas."
     },
     "payment": {
       "title": "Pago de {{name}}",
@@ -836,7 +839,16 @@
       "load": "No pudimos cargar tus deudas.",
       "generic": "No pudimos guardar los cambios. Prueba de nuevo."
     },
-    "magicPlan": "Plan mágico"
+    "magicPlan": "Plan mágico",
+    "critical": "Crítica",
+    "criticalHelp": "Si dejas de pagarla puedes perder un bien o recibir sanciones: el Plan mágico protege su cuota primero.",
+    "sort": {
+      "label": "Ordenar por",
+      "balanceDesc": "Mayor saldo",
+      "balanceAsc": "Menor saldo",
+      "rateDesc": "Tasa más alta",
+      "nextPayment": "Próximo pago"
+    }
   },
   "savings": {
     "title": "Ahorro e inversiones",
@@ -1325,11 +1337,11 @@
     "steps": {
       "minimums": {
         "title": "Paga los mínimos de tus deudas ({{amount}})",
-        "why": "Es lo primero: no caer en mora evita recargos y cuida tu historial crediticio."
+        "why": "Es lo primero: no caer en mora evita recargos y cuida tu historial crediticio. Las deudas críticas van arriba."
       },
       "shortfall": {
         "title": "Te faltan {{amount}} por mes para cubrir los mínimos",
-        "why": "Tus ingresos no alcanzan para tus gastos y deudas. Revisa el presupuesto para recortar, o habla con tus acreedores para refinanciar antes de atrasarte."
+        "why": "Tus ingresos no alcanzan para tus gastos y deudas. Cubre primero las cuotas críticas (casa, auto, impuestos), revisa el presupuesto para recortar y habla con tus acreedores para refinanciar antes de atrasarte."
       },
       "cards": {
         "title": "Paga el total de tus tarjetas ({{amount}})",
@@ -1372,7 +1384,9 @@
       "clear": "Quitar"
     },
     "disclaimer": "Es una guía automática basada en tus datos, no asesoramiento financiero profesional.",
-    "readMore": "Leer más"
+    "readMore": "Leer más",
+    "critical": "Crítica",
+    "uncovered": "Quedarían sin cubrir (ya se priorizaron las críticas):"
   },
   "learn": {
     "title": "Aprende",
