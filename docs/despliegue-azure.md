@@ -91,10 +91,18 @@ Recomendado: probar una restauración una vez al mes en una base aparte.
 
 | Ambiente | App | API |
 |---|---|---|
-| Producción | https://commit.atheneox.com | https://api-commit.atheneox.com |
-| Staging | https://staging-commit.atheneox.com | https://api-staging-commit.atheneox.com |
+| Producción | https://commit.dotforeach.com | https://api-commit.dotforeach.com |
+| Staging | https://staging-commit.dotforeach.com | https://api-staging-commit.dotforeach.com |
 
-Certificados administrados por Azure (gratis). `infra/scripts/domains.sh <env>` muestra los registros DNS a crear (un `CNAME` y un `TXT asuid.` por dominio) y, con `--bind`, los vincula cuando el DNS ya propagó.
+Certificados administrados por Azure (gratis). `infra/scripts/domains.sh <env>` muestra los registros DNS a crear (un `CNAME` y un `TXT asuid.` por dominio) y, con `--bind`, los vincula cuando el DNS ya propagó. El DNS está en Cloudflare: estos registros van en **"DNS only"** (sin proxy), o Azure no puede emitir ni renovar el certificado.
+
+**Cambiar de dominio** (así se pasó de `atheneox.com` a `dotforeach.com`, diciembre de 2026):
+1. Copiar los registros en el dominio nuevo y vincularlos con `DOMAIN=<nuevo> infra/scripts/domains.sh <env> --bind` (el dominio viejo sigue funcionando).
+2. Cambiar `DOMAIN` en `infra/scripts/deploy.sh` y `domains.sh`, `webDomain`/`apiDomain` en los `.bicepparam` y las URLs de `.github/workflows/deploy.yml`, y desplegar: `APP_URL` y `CORS_ORIGINS` salen del dominio nuevo.
+3. Redirigir el dominio viejo con una regla 301 de Cloudflare (registros en "Proxied") y actualizar el webhook de WhatsApp en Meta.
+4. El remitente (`mailFrom`) cambia solo cuando el dominio nuevo está verificado en Resend.
+
+Quienes usaban el dominio viejo vuelven a ingresar en el nuevo: la sesión, la app instalada, las notificaciones push y lo que guarda el navegador son por dominio. Los datos siguen en el servidor.
 
 ## Costo estimado (precios públicos de North Central US)
 
@@ -141,7 +149,7 @@ Crea los ambientes **`staging`** y **`production`** y en cada uno:
 | Secreto (WhatsApp) | `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `PHONE_HASH_KEY` | Token permanente de Meta, App Secret, token de verificación del webhook (lo inventas) y clave del HMAC de los números |
 | Variable (WhatsApp) | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_DISPLAY_NUMBER` | Phone Number ID de Meta y número público (solo dígitos) |
 
-Webhook en Meta: `https://api-commit.atheneox.com/api/webhooks/whatsapp` (producción) o `https://api-staging-commit.atheneox.com/api/webhooks/whatsapp` (staging; requiere una segunda app de Meta, una URL por app). Campo **messages**.
+Webhook en Meta: `https://api-commit.dotforeach.com/api/webhooks/whatsapp` (producción) o `https://api-staging-commit.dotforeach.com/api/webhooks/whatsapp` (staging; requiere una segunda app de Meta, una URL por app). Campo **messages**.
 
 Producción: **beta gratis** (`subscriptionsEnforced = false` en `prod.bicepparam`) hasta integrar un proveedor de pagos, con el límite mensual de comprobantes; y **OCR propio activo** (`enableOcr = true`, escala a cero; el primer comprobante tras un rato espera a que arranque).
 | Solo production | Secreto `PG_ADMIN_PASSWORD` y variable `BACKUP_AGE_RECIPIENT` | Para el respaldo diario (`infra/.secrets.shared.env` y la clave pública que imprime `bootstrap.sh`) |

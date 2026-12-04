@@ -30,8 +30,9 @@ $FIRST || migrate
 # Certificados ya emitidos para los dominios (los crea domains.sh la primera vez): se pasan al template
 # para que el despliegue mantenga los dominios en vez de quitarlos.
 ENV_NAME="${RG#rg-commit-}"
-if [ "$ENV_NAME" = prod ]; then WEB_HOST=commit.atheneox.com; API_HOST=api-commit.atheneox.com
-else WEB_HOST=staging-commit.atheneox.com; API_HOST=api-staging-commit.atheneox.com; fi
+DOMAIN="${DOMAIN:-dotforeach.com}"   # debe coincidir con webDomain/apiDomain de los .bicepparam
+if [ "$ENV_NAME" = prod ]; then WEB_HOST=commit.$DOMAIN; API_HOST=api-commit.$DOMAIN
+else WEB_HOST=staging-commit.$DOMAIN; API_HOST=api-staging-commit.$DOMAIN; fi
 cert() { az containerapp env certificate list -g Noxi -n noxi-env --query "[?properties.subjectName=='$1'] | [0].id" -o tsv 2>/dev/null; }
 export WEB_CERT_ID API_CERT_ID
 WEB_CERT_ID=$(cert "$WEB_HOST"); API_CERT_ID=$(cert "$API_HOST")
