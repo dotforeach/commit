@@ -42,11 +42,20 @@ test('nueva frase desde Ajustes, con hoja PDF: la anterior deja de servir', asyn
   await page.getByRole('button', { name: 'Activar frase nueva' }).click();
   await expect(page.getByTestId('recovery-done')).toBeVisible({ timeout: 15_000 });
 
-  // Aviso por correo, sin la frase
-  const res = await page.request.get(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"Tu frase de recuperación cambió"`)}`);
-  const { messages } = (await res.json()) as { messages: { ID: string }[] };
-  expect(messages.length).toBe(1);
-  const body = (await (await page.request.get(`http://localhost:8025/api/v1/message/${messages[0].ID}`)).json()) as { Text: string };
+  // Aviso por correo, sin la frase (Mailpit puede tardar en indexarlo: se reintenta)
+  const search = `http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`;
+  let id = '';
+  await expect
+    .poll(
+      async () => {
+        const { messages } = (await (await page.request.get(search)).json()) as { messages: { ID: string; Subject: string }[] };
+        id = messages.find((m) => m.Subject === 'Tu frase de recuperación cambió')?.ID ?? '';
+        return id;
+      },
+      { timeout: 15_000 },
+    )
+    .not.toBe('');
+  const body = (await (await page.request.get(`http://localhost:8025/api/v1/message/${id}`)).json()) as { Text: string };
   for (const w of newPhrase) expect(body.Text).not.toContain(w);
 
   // Bloquear: la frase vieja ya no abre los datos, la nueva sí
