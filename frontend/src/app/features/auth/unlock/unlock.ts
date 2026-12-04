@@ -1,3 +1,4 @@
+import { DecryptText, RevealGate } from '../../../shared/decrypt-text/decrypt-text';
 import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +18,7 @@ import { SessionService } from '../../../core/session/session.service';
 
 @Component({
   selector: 'app-unlock',
-  imports: [PasswordToggle, 
+  imports: [PasswordToggle, DecryptText, 
     ReactiveFormsModule,
     RouterLink,
     TranslocoDirective,
@@ -40,18 +41,26 @@ export class Unlock {
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  /** Animación de descifrado: trabajando → listo (y recién ahí se navega). */
+  readonly phase = signal<'working' | 'done' | null>(null);
+  readonly gate = new RevealGate();
   readonly form = inject(FormBuilder).nonNullable.group({ passphrase: ['', Validators.required] });
 
   async submit() {
     if (this.form.invalid || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
+    this.phase.set('working');
     try {
       const me = this.session.me() ?? (await this.session.load());
       await this.vault.unlockWithPassphrase(me, this.form.controls.passphrase.value);
       this.form.reset();
+      const shown = this.gate.wait();
+      this.phase.set('done');
+      await shown;
       await this.router.navigateByUrl(takeReturnUrl() ?? '/inicio');
     } catch (e) {
+      this.phase.set(null);
       this.error.set(e instanceof WrongPassphraseError ? 'errors.wrongPassphrase' : 'errors.generic');
     } finally {
       this.busy.set(false);

@@ -157,14 +157,15 @@
     "passphrase": "Clave de descifrado",
     "hint": "No es la contraseña de ingreso.",
     "submit": "Desbloquear",
-    "unlocking": "Descifrando…",
+    "unlocking": "Descifrando tus datos…",
     "logout": "Cerrar sesión",
     "errors": {
       "wrongPassphrase": "Clave de descifrado incorrecta.",
       "generic": "No pudimos desbloquear tus datos. Prueba de nuevo."
     },
     "forgot": "¿Olvidaste tu clave de descifrado?",
-    "autoLocked": "Bloqueamos tus datos después de {{n}} minutos sin actividad."
+    "autoLocked": "Bloqueamos tus datos después de {{n}} minutos sin actividad.",
+    "decrypted": "Datos descifrados"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -294,7 +295,11 @@
       "wrongPhrase": "Esa frase no corresponde a esta cuenta.",
       "mismatch": "Las claves no coinciden.",
       "generic": "No pudimos completar la recuperación. Prueba de nuevo."
-    }
+    },
+    "openWorking": "Descifrando tus claves con la frase…",
+    "openDone": "Claves descifradas",
+    "protectWorking": "Protegiendo tus claves con la clave nueva…",
+    "protectDone": "Listo: datos desbloqueados"
   },
   "changePassphrase": {
     "title": "Cambiar clave de descifrado",

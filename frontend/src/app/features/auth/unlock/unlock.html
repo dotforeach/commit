@@ -16,6 +16,9 @@
           <app-password-toggle matSuffix [for]="pw2" />
           <mat-hint>{{ t('hint') }}</mat-hint>
         </mat-form-field>
+        @if (phase(); as p) {
+          <app-decrypt-text [text]="t(p === 'done' ? 'decrypted' : 'unlocking')" [done]="p === 'done'" (revealed)="p === 'done' && gate.fire()" />
+        }
         @if (error(); as key) {
           <p class="error" role="alert">{{ t(key) }}</p>
         }
@@ -25,10 +28,8 @@
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid">
             @if (busy()) {
               <mat-spinner diameter="18" />
-              {{ t('unlocking') }}
-            } @else {
-              {{ t('submit') }}
             }
+            {{ t('submit') }}
           </button>
         </div>
       </form>
