@@ -1,4 +1,5 @@
 import type { Identity } from './identity';
+import { pqOpen, pqSeal } from './pq';
 import { getSodium } from './sodium';
 
 /**
@@ -11,6 +12,55 @@ export function memberKeySignedMessage(householdId: string, version: number, use
   out.set(prefix, 0);
   out.set(wrappedKey, prefix.length);
   return out;
+}
+
+/**
+ * Mensaje firmado del envoltorio poscuántico (prefijo v2: una firma nunca vale para el otro formato).
+ * DEBE coincidir byte a byte con backend/src/auth/member-key-signature.ts.
+ */
+export function memberKeyPqSignedMessage(householdId: string, version: number, userId: string, wrappedKeyPq: Uint8Array) {
+  const prefix = new TextEncoder().encode(`finanzas:member-key:v2:${householdId}:${version}:${userId}:`);
+  const out = new Uint8Array(prefix.length + wrappedKeyPq.length);
+  out.set(prefix, 0);
+  out.set(wrappedKeyPq, prefix.length);
+  return out;
+}
+
+/** AAD del sobre X-Wing: ata la clave a su hogar, versión y destinatario. */
+const pqWrapAad = (householdId: string, version: number, userId: string) => `finanzas:member-key:v2:${householdId}:${version}:${userId}`;
+
+/** Envuelve la clave del hogar con X-Wing (poscuántico) para un miembro y firma el resultado. */
+export async function wrapHouseholdKeyPq(args: {
+  householdKey: Uint8Array;
+  householdId: string;
+  version: number;
+  recipientUserId: string;
+  recipientPqPublicKey: Uint8Array;
+  signer: Identity;
+}): Promise<{ wrappedKeyPq: Uint8Array; signaturePq: Uint8Array }> {
+  const s = await getSodium();
+  const wrappedKeyPq = await pqSeal(args.householdKey, args.recipientPqPublicKey, pqWrapAad(args.householdId, args.version, args.recipientUserId));
+  const message = memberKeyPqSignedMessage(args.householdId, args.version, args.recipientUserId, wrappedKeyPq);
+  return { wrappedKeyPq, signaturePq: s.crypto_sign_detached(message, args.signer.signSecretKey) };
+}
+
+/** Verifica quién envolvió (firma v2) y abre con la semilla X-Wing del usuario. */
+export async function unwrapHouseholdKeyPq(args: {
+  wrappedKeyPq: Uint8Array;
+  signaturePq: Uint8Array;
+  householdId: string;
+  version: number;
+  userId: string;
+  signerPublicKey: Uint8Array;
+  identity: Identity;
+}): Promise<Uint8Array> {
+  if (!args.identity.pq) throw new Error('Sin clave poscuántica');
+  const s = await getSodium();
+  const message = memberKeyPqSignedMessage(args.householdId, args.version, args.userId, args.wrappedKeyPq);
+  if (!s.crypto_sign_verify_detached(args.signaturePq, message, args.signerPublicKey)) {
+    throw new Error('La firma de la clave del hogar no es válida');
+  }
+  return pqOpen(args.wrappedKeyPq, args.identity.pq.seed, pqWrapAad(args.householdId, args.version, args.userId));
 }
 
 export async function generateHouseholdKey(): Promise<Uint8Array> {

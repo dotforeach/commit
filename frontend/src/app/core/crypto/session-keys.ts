@@ -40,9 +40,9 @@ function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest
   );
 }
 
-/** Serializa las 4 claves con su largo (2 bytes) delante de cada una. */
+/** Serializa las 4 claves (6 con X-Wing: pública y semilla) con su largo (2 bytes) delante de cada una. */
 export function packIdentity(i: Identity): Uint8Array<ArrayBuffer> {
-  const parts = [i.boxPublicKey, i.boxSecretKey, i.signPublicKey, i.signSecretKey];
+  const parts = [i.boxPublicKey, i.boxSecretKey, i.signPublicKey, i.signSecretKey, ...(i.pq ? [i.pq.publicKey, i.pq.seed] : [])];
   const out = new Uint8Array(parts.reduce((n, p) => n + 2 + p.length, 0));
   let o = 0;
   for (const p of parts) {
@@ -62,9 +62,9 @@ export function unpackIdentity(bytes: Uint8Array): Identity {
     parts.push(bytes.slice(o + 2, o + 2 + len));
     o += 2 + len;
   }
-  if (parts.length !== 4) throw new Error('Formato de sesión inválido');
-  const [boxPublicKey, boxSecretKey, signPublicKey, signSecretKey] = parts;
-  return { boxPublicKey, boxSecretKey, signPublicKey, signSecretKey };
+  if (parts.length !== 4 && parts.length !== 6) throw new Error('Formato de sesión inválido');
+  const [boxPublicKey, boxSecretKey, signPublicKey, signSecretKey, pqPublicKey, pqSeed] = parts;
+  return { boxPublicKey, boxSecretKey, signPublicKey, signSecretKey, ...(pqSeed ? { pq: { publicKey: pqPublicKey, seed: pqSeed } } : {}) };
 }
 
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));

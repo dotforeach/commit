@@ -12,6 +12,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import type { Identity } from '../../../core/crypto/identity';
 import { KeyVaultService, WrongRecoveryPhraseError } from '../../../core/crypto/key-vault.service';
 import { DecryptText, RevealGate } from '../../../shared/decrypt-text/decrypt-text';
+import { PqMigrationService } from '../../../core/crypto/pq-migration.service';
 import { normalizeRecoveryPhrase } from '../../../core/crypto/recovery-phrase';
 import { SessionService } from '../../../core/session/session.service';
 import { matchValidator } from '../../../shared/validators';
@@ -38,6 +39,7 @@ export class Recover {
   private readonly vault = inject(KeyVaultService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly pq = inject(PqMigrationService);
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -80,6 +82,7 @@ export class Recover {
       const request = await this.vault.buildPassphraseChange(me, identity, this.newPassphrase.controls.passphrase.value);
       const updated = await this.session.updateKeys(request);
       await this.vault.unlockWithIdentity(updated, identity);
+      await this.pq.run();
       this.newPassphrase.reset();
       await this.finish('protect');
       await this.router.navigate(['/inicio']);

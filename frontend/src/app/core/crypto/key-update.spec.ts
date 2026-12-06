@@ -19,3 +19,16 @@ describe('keyUpdateSignedMessage', () => {
     expect(s.to_hex(await keyUpdateSignedMessage(userId, keyVersion, fields))).toBe(EXPECTED_HEX);
   });
 });
+
+/** Igual que KEY_UPDATE_PQ_VECTOR en backend/src/users/key-update-signature.spec.ts. */
+describe('keyUpdateSignedMessage v2 (poscuántico)', () => {
+  it('coincide byte a byte con el backend', async () => {
+    const s = await getSodium();
+    const fields = {
+      pqPublicKey: Uint8Array.from({ length: 1216 }, (_, i) => i % 251),
+      pqPublicKeySignature: Uint8Array.from({ length: 64 }, (_, i) => 64 - i),
+      pqEncryptedSeed: Uint8Array.from({ length: 73 }, (_, i) => (i * 7) % 256),
+    };
+    expect(s.to_hex(await keyUpdateSignedMessage('0190f3a4-0000-7000-8000-000000000001', 1, fields))).toBe('66696e616e7a61733a7570646174652d6b6579733a76323a30313930663361342d303030302d373030302d383030302d3030303030303030303030313a313acb9673672636d18fefba4414e8a4aa5b91b9770207cdd286bbdb2b4088d36475');
+  });
+});

@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type { HouseholdPayload } from '../../core/api/api.types';
 import { decryptPayload, payloadAad } from '../../core/crypto/aead';
 import { keyFingerprint } from '../../core/crypto/fingerprint';
-import { KeyVaultService } from '../../core/crypto/key-vault.service';
+import { KeyVaultService, type WrapRecipient } from '../../core/crypto/key-vault.service';
 import { fromBase64 } from '../../core/crypto/sodium';
 import { HouseholdContextService } from '../../core/households/household-context.service';
 import { SessionService } from '../../core/session/session.service';
@@ -18,7 +18,27 @@ export interface Member {
   status: 'PENDING_KEY' | 'ACTIVE';
   publicKey: string | null;
   signingPublicKey: string | null;
+  userKeyVersion: number | null;
+  /** Clave X-Wing (poscuántica), firmada por su Ed25519. */
+  pqPublicKey: string | null;
+  pqPublicKeySignature: string | null;
+  /** Migración completa: solo recibe el envoltorio poscuántico. */
+  pqComplete: boolean;
   fingerprint: string | null;
+}
+
+/** Lo que la bóveda necesita para envolverle la clave del hogar a un miembro. */
+async function recipientOf(m: Member): Promise<WrapRecipient> {
+  if (!m.publicKey || !m.signingPublicKey) throw new Error('El miembro no tiene claves');
+  return {
+    userId: m.userId,
+    publicKey: await fromBase64(m.publicKey),
+    signingPublicKey: await fromBase64(m.signingPublicKey),
+    userKeyVersion: m.userKeyVersion ?? 1,
+    pqPublicKey: m.pqPublicKey ? await fromBase64(m.pqPublicKey) : null,
+    pqPublicKeySignature: m.pqPublicKeySignature ? await fromBase64(m.pqPublicKeySignature) : null,
+    pqComplete: m.pqComplete,
+  };
 }
 
 export interface Invitation {
@@ -110,8 +130,7 @@ export class HouseholdService {
 
   /** Da acceso: envuelve todas las versiones de la clave del hogar para el miembro. */
   async grant(member: Member) {
-    if (!member.publicKey) throw new Error('El miembro no tiene claves');
-    const keys = await this.vault.wrapAllVersionsFor(this.hh.requireHousehold().id, member.userId, await fromBase64(member.publicKey));
+    const keys = await this.vault.wrapAllVersionsFor(this.hh.requireHousehold().id, await recipientOf(member));
     await firstValueFrom(this.http.post(this.url(`members/${member.userId}/key`), { keys }));
   }
 
@@ -128,11 +147,7 @@ export class HouseholdService {
   async rotate() {
     const h = this.hh.requireHousehold();
     const active = (await this.members()).filter((m) => m.status === 'ACTIVE' && m.publicKey);
-    const body = await this.vault.rotationFor(
-      h.id,
-      h.currentKeyVersion + 1,
-      await Promise.all(active.map(async (m) => ({ userId: m.userId, publicKey: await fromBase64(m.publicKey!) }))),
-    );
+    const body = await this.vault.rotationFor(h.id, h.currentKeyVersion + 1, await Promise.all(active.map(recipientOf)));
     await firstValueFrom(this.http.post(this.url('keys/rotate'), body));
     const me = await this.session.load();
     await this.vault.reloadHouseholdKeys(me);

@@ -1,12 +1,17 @@
 import { aeadDecrypt, aeadEncrypt } from './aead';
+import type { PqKeys } from './pq';
 import { getSodium } from './sodium';
 
-/** Par de claves del usuario: X25519 (recibir claves de hogar) + Ed25519 (firmar envoltorios). */
+/**
+ * Claves del usuario: X25519 (recibir claves de hogar, formato clásico) + Ed25519 (firmar
+ * envoltorios) y, si ya migró, X-Wing (recibir claves de hogar, formato poscuántico).
+ */
 export interface Identity {
   boxPublicKey: Uint8Array;
   boxSecretKey: Uint8Array;
   signPublicKey: Uint8Array;
   signSecretKey: Uint8Array;
+  pq?: PqKeys;
 }
 
 export type SealContext = 'passphrase' | 'recovery';
@@ -63,4 +68,5 @@ export async function wipeIdentity(identity: Identity): Promise<void> {
   const s = await getSodium();
   s.memzero(identity.boxSecretKey);
   s.memzero(identity.signSecretKey);
+  if (identity.pq) s.memzero(identity.pq.seed);
 }

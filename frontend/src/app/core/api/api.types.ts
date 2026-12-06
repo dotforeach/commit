@@ -28,6 +28,12 @@ export interface MeResponse {
     kdfParams: { alg: 'argon2id13'; opsLimit: number; memLimit: number };
     recoveryEncryptedKeys: string;
     recoveryKdfSalt: string;
+    /** Poscuántico (X-Wing): nulos hasta que la persona migra. */
+    pqPublicKey: string | null;
+    pqPublicKeySignature: string | null;
+    pqEncryptedSeed: string | null;
+    /** Con la semilla también sellada con la frase, la migración está completa. */
+    pqRecoveryEncryptedSeed: string | null;
   };
   households: MeHousehold[];
 }
@@ -45,8 +51,12 @@ export interface MeHousehold {
   memberKeys: {
     version: number;
     userKeyVersion: number;
-    wrappedKey: string;
-    signature: string;
+    /** Sealed box X25519 (clásico): se borra al completar la migración poscuántica. */
+    wrappedKey: string | null;
+    signature: string | null;
+    /** X-Wing (poscuántico). */
+    wrappedKeyPq: string | null;
+    signaturePq: string | null;
     wrappedById: string;
     wrappedBySigningPublicKey: string | null;
   }[];

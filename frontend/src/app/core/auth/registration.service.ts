@@ -6,7 +6,8 @@ import { encryptPayload, payloadAad } from '../crypto/aead';
 import { generateIdentity, sealPrivateKeys } from '../crypto/identity';
 import { DEFAULT_KDF_PARAMS, deriveKeyFromPassphrase, randomSalt } from '../crypto/kdf';
 import { KeyVaultService } from '../crypto/key-vault.service';
-import { generateHouseholdKey, wrapHouseholdKey } from '../crypto/member-key';
+import { generateHouseholdKey, wrapHouseholdKeyPq } from '../crypto/member-key';
+import { generatePqKeys, sealPqSeed, signPqPublicKey } from '../crypto/pq';
 import { recoveryKeyFromPhrase } from '../crypto/recovery-phrase';
 import { getSodium, toBase64 } from '../crypto/sodium';
 import { DEFAULT_CATEGORIES } from '../households/default-categories';
@@ -39,23 +40,27 @@ export class RegistrationService {
     const userId = uuidv7();
     const householdId = uuidv7();
 
-    const identity = await generateIdentity();
+    // Cuenta nueva: nace poscuántica (X-Wing), con la semilla sellada con la clave y con la frase.
+    const identity = { ...(await generateIdentity()), pq: await generatePqKeys() };
     const kdfSalt = await randomSalt();
     const kek = await deriveKeyFromPassphrase(form.passphrase, kdfSalt, DEFAULT_KDF_PARAMS);
     const recoveryKdfSalt = await randomSalt();
     const rk = await recoveryKeyFromPhrase(form.recoveryPhrase, recoveryKdfSalt);
     const encryptedPrivateKeys = await sealPrivateKeys(identity, kek, 'passphrase');
     const recoveryEncryptedKeys = await sealPrivateKeys(identity, rk, 'recovery');
+    const pqEncryptedSeed = await sealPqSeed(identity.pq.seed, kek, 'passphrase');
+    const pqRecoveryEncryptedSeed = await sealPqSeed(identity.pq.seed, rk, 'recovery');
     s.memzero(kek);
     s.memzero(rk);
 
     const householdKey = await generateHouseholdKey();
-    const memberKey = await wrapHouseholdKey({
+    // Solo el envoltorio poscuántico: la migración ya está completa desde el inicio.
+    const memberKey = await wrapHouseholdKeyPq({
       householdKey,
       householdId,
       version: 1,
       recipientUserId: userId,
-      recipientPublicKey: identity.boxPublicKey,
+      recipientPqPublicKey: identity.pq.publicKey,
       signer: identity,
     });
 
@@ -99,6 +104,12 @@ export class RegistrationService {
         kdfParams: DEFAULT_KDF_PARAMS,
         recoveryEncryptedKeys: await toBase64(recoveryEncryptedKeys),
         recoveryKdfSalt: await toBase64(recoveryKdfSalt),
+        pq: {
+          pqPublicKey: await toBase64(identity.pq.publicKey),
+          pqPublicKeySignature: await toBase64(await signPqPublicKey(identity, userId, 1, identity.pq.publicKey)),
+          pqEncryptedSeed: await toBase64(pqEncryptedSeed),
+          pqRecoveryEncryptedSeed: await toBase64(pqRecoveryEncryptedSeed),
+        },
       },
       household: {
         id: householdId,
@@ -107,8 +118,8 @@ export class RegistrationService {
           await encryptPayload(householdPayload, householdKey, payloadAad('households', householdId, householdId, 1)),
         ),
         memberKey: {
-          wrappedKey: await toBase64(memberKey.wrappedKey),
-          signature: await toBase64(memberKey.signature),
+          wrappedKeyPq: await toBase64(memberKey.wrappedKeyPq),
+          signaturePq: await toBase64(memberKey.signaturePq),
         },
       },
       categories,
