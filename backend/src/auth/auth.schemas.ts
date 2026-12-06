@@ -1,3 +1,4 @@
+import { pqKeysSchema, pqSealedSeed, wrapFields, wrapRefine, wrapRefineMessage } from '../households/member-key-wraps.js';
 import { usernameSchema } from '../users/username.js';
 import { z } from 'zod';
 import { base64Bytes } from '../common/base64.js';
@@ -25,6 +26,8 @@ const userKeysSchema = z.object({
   kdfParams: kdfParamsSchema,
   recoveryEncryptedKeys: base64Bytes({ min: 40, max: 1024 }),
   recoveryKdfSalt: base64Bytes({ exact: 16 }),
+  // Cuentas nuevas: ya nacen con clave poscuántica (X-Wing) sellada con la clave y con la frase
+  pq: pqKeysSchema.extend({ pqRecoveryEncryptedSeed: pqSealedSeed }).optional(),
 });
 
 const encryptedPayload = base64Bytes({ min: 1 + 24 + 16, max: 16 * 1024 });
@@ -52,10 +55,7 @@ export const registerSchema = z.object({
     id: z.uuid(),
     baseCurrency: z.string().trim().toUpperCase().min(3).max(10),
     payload: encryptedPayload,
-    memberKey: z.object({
-      wrappedKey: base64Bytes({ exact: 32 + 48 }), // sealed box de una clave de 32 bytes
-      signature: base64Bytes({ exact: 64 }),
-    }),
+    memberKey: z.object(wrapFields).refine(wrapRefine, wrapRefineMessage),
   }),
   categories: z.array(categorySchema).max(200),
 });

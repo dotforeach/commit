@@ -46,7 +46,7 @@ describe('PUT /api/me/keys (e2e)', () => {
   it('reemplaza las claves cifradas con una firma válida de la clave privada', async () => {
     const { reg, token } = await registered();
     const body = passphraseUpdate(reg);
-    await request(app.getHttpServer()).put('/api/me/keys').set('Authorization', `Bearer ${token}`).send(body).expect(204);
+    await request(app.getHttpServer()).put('/api/me/keys').set('Authorization', `Bearer ${token}`).send(body).expect(200);
 
     const me = await request(app.getHttpServer()).get('/api/me').set('Authorization', `Bearer ${token}`).expect(200);
     expect(me.body.keys.encryptedPrivateKeys).toBe(body.passphrase.encryptedPrivateKeys);
@@ -87,7 +87,7 @@ describe('PUT /api/me/keys (e2e)', () => {
       recovery: { recoveryEncryptedKeys: b64(recovery.recoveryEncryptedKeys), recoveryKdfSalt: b64(recovery.recoveryKdfSalt) },
       signature: b64(signature),
     };
-    await request(app.getHttpServer()).put('/api/me/keys').set('Authorization', `Bearer ${token}`).send(body).expect(204);
+    await request(app.getHttpServer()).put('/api/me/keys').set('Authorization', `Bearer ${token}`).send(body).expect(200);
 
     const me = await request(app.getHttpServer()).get('/api/me').set('Authorization', `Bearer ${token}`).expect(200);
     expect(me.body.keys.recoveryEncryptedKeys).toBe(body.recovery.recoveryEncryptedKeys);

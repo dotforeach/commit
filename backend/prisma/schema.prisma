@@ -92,6 +92,11 @@ model UserKeys {
   kdfParams             Json // { alg: "argon2id13", opsLimit, memLimit }
   recoveryEncryptedKeys Bytes // privadas cifradas con la frase de recuperación
   recoveryKdfSalt       Bytes
+  /// Poscuántico (X-Wing = X25519 + ML-KEM-768). Nulos hasta que la persona migra.
+  pqPublicKey             Bytes? // 1216 bytes
+  pqPublicKeySignature    Bytes? // Ed25519 de la persona sobre "finanzas:pq-key:v1:<userId>:<keyVersion>:" ‖ pqPublicKey
+  pqEncryptedSeed         Bytes? // semilla X-Wing cifrada con la clave de descifrado
+  pqRecoveryEncryptedSeed Bytes? // …y con la frase: recién entonces se borran los envoltorios viejos
   createdAt             DateTime @default(now()) @db.Timestamptz
   updatedAt             DateTime @updatedAt @db.Timestamptz
 
@@ -172,15 +177,17 @@ model HouseholdKey {
   @@map("household_keys")
 }
 
-/// La clave del hogar (versión `version`) envuelta con la clave pública del miembro
-/// (sealed box X25519) y firmada por quien la envolvió.
+/// La clave del hogar (versión `version`) envuelta con la clave pública del miembro y firmada
+/// por quien la envolvió: sealed box X25519 (viejo) y/o X-Wing (poscuántico). Al menos uno.
 model HouseholdMemberKey {
   householdId    String   @db.Uuid
   version        Int
   userId         String   @db.Uuid
   userKeyVersion Int // versión de UserKeys con la que se envolvió
-  wrappedKey     Bytes
-  signature      Bytes // Ed25519 de quien envolvió, sobre (householdId, version, userId, wrappedKey)
+  wrappedKey     Bytes? // sealed box X25519; se borra cuando la persona completa la migración poscuántica
+  signature      Bytes? // Ed25519 de quien envolvió, sobre (householdId, version, userId, wrappedKey)
+  wrappedKeyPq   Bytes? // X-Wing ‖ XChaCha20-Poly1305
+  signaturePq    Bytes? // Ed25519 sobre "finanzas:member-key:v2:…" ‖ wrappedKeyPq
   wrappedById    String   @db.Uuid
   createdAt      DateTime @default(now()) @db.Timestamptz
 

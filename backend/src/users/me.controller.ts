@@ -4,7 +4,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { toBase64 } from '../common/base64.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { KeysService } from './keys.service.js';
-import { updateKeysSchema, type UpdateKeysInput } from './keys.schemas.js';
+import { rewrapOwnSchema, updateKeysSchema, type RewrapOwnInput, type UpdateKeysInput } from './keys.schemas.js';
 import type { AuthUser } from './user.types.js';
 
 /**
@@ -20,10 +20,18 @@ export class MeController {
 
   /** Cambio de clave de descifrado o recuperación con la frase (ver KeysService). */
   @Put('keys')
-  @HttpCode(204)
+  @HttpCode(200)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  async updateKeys(@CurrentUser('id') userId: string, @Body({ schema: updateKeysSchema }) body: UpdateKeysInput) {
-    await this.keysService.update(userId, body);
+  updateKeys(@CurrentUser('id') userId: string, @Body({ schema: updateKeysSchema }) body: UpdateKeysInput) {
+    return this.keysService.update(userId, body);
+  }
+
+  /** Migración poscuántica: volver a envolver las claves de hogar propias (ver KeysService). */
+  @Put('member-keys')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  rewrapOwn(@CurrentUser('id') userId: string, @Body({ schema: rewrapOwnSchema }) body: RewrapOwnInput) {
+    return this.keysService.rewrapOwn(userId, body);
   }
 
   @Get()
@@ -76,6 +84,10 @@ export class MeController {
         kdfParams: keys.kdfParams,
         recoveryEncryptedKeys: toBase64(keys.recoveryEncryptedKeys),
         recoveryKdfSalt: toBase64(keys.recoveryKdfSalt),
+        pqPublicKey: keys.pqPublicKey ? toBase64(keys.pqPublicKey) : null,
+        pqPublicKeySignature: keys.pqPublicKeySignature ? toBase64(keys.pqPublicKeySignature) : null,
+        pqEncryptedSeed: keys.pqEncryptedSeed ? toBase64(keys.pqEncryptedSeed) : null,
+        pqRecoveryEncryptedSeed: keys.pqRecoveryEncryptedSeed ? toBase64(keys.pqRecoveryEncryptedSeed) : null,
       },
       households: user.memberships.map(({ household, role, status }) => ({
         id: household.id,
@@ -91,8 +103,10 @@ export class MeController {
           hk.memberKeys.map((mk) => ({
             version: mk.version,
             userKeyVersion: mk.userKeyVersion,
-            wrappedKey: toBase64(mk.wrappedKey),
-            signature: toBase64(mk.signature),
+            wrappedKey: mk.wrappedKey ? toBase64(mk.wrappedKey) : null,
+            signature: mk.signature ? toBase64(mk.signature) : null,
+            wrappedKeyPq: mk.wrappedKeyPq ? toBase64(mk.wrappedKeyPq) : null,
+            signaturePq: mk.signaturePq ? toBase64(mk.signaturePq) : null,
             wrappedById: mk.wrappedById,
             wrappedBySigningPublicKey: mk.wrappedBy.keys ? toBase64(mk.wrappedBy.keys.signingPublicKey) : null,
           })),
