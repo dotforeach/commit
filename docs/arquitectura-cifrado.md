@@ -18,17 +18,60 @@ flowchart TB
     FR["Frase de recuperación<br/>24 palabras BIP39"] -->|"BLAKE2b"| RK["RK"]
     KEK -->|"abre"| PRIV["Claves privadas de la persona<br/>X25519 + Ed25519"]
     RK -->|"abre (copia alternativa)"| PRIV
-    PRIV -->|"abre (sealed box, firma Ed25519 verificada)"| HK["Clave del hogar v1, v2…<br/>256 bits"]
+    KEK -->|"abre"| SEED["Semilla X-Wing (32 bytes)<br/>X25519 + ML-KEM-768"]
+    RK -->|"abre (copia alternativa)"| SEED
+    PRIV -.->|"firma la pública X-Wing (Ed25519)"| SEED
+    SEED -->|"abre (X-Wing, firma Ed25519 verificada)"| HK["Clave del hogar v1, v2…<br/>256 bits"]
     HK -->|"XChaCha20-Poly1305 + AAD"| PL["payload de cada fila financiera"]
-    PRIV -->|"abre (crypto_box_seal)"| RC["Comprobantes de facturas<br/>sellados por el servidor"]
+    SEED -->|"abre (X-Wing)"| RC["Comprobantes de facturas<br/>sellados por el servidor"]
+    SEED -->|"abre (X-Wing)"| DK["Clave de cada conversación privada"]
 ```
+
+Cuentas creadas antes del cifrado poscuántico: mientras no completan la migración, las claves de hogar también están envueltas con X25519 (sealed box) y se abren con `PRIV`. Ver *Cifrado poscuántico*.
 
 - Librería: **libsodium** (`libsodium-wrappers-sumo`, carga diferida) en el navegador. Argon2id `crypto_pwhash` (128 MiB, 3 pasadas; el backend exige ≥ 64 MiB), `crypto_box_seal` para envolver claves de hogar, `crypto_sign` para firmar el envoltorio, `crypto_aead_xchacha20poly1305_ietf` para los datos.
 - Frase de recuperación: BIP39 en español (`@scure/bip39`, 256 bits). RK = BLAKE2b(entropía, clave = `recoveryKdfSalt`): la frase ya tiene 256 bits, no hace falta un KDF lento. Se aceptan palabras sin tildes.
 - Claves privadas cifradas: `boxSecretKey(32) ‖ signSecretKey(64)` con AAD `finanzas:user-keys:v1:passphrase|recovery`. Al abrirlas se verifica que correspondan a las públicas registradas.
 - Firma del envoltorio: Ed25519 sobre `"finanzas:member-key:v1:<householdId>:<version>:<userId>:" ‖ wrappedKey` (idéntico en `backend/src/auth/member-key-signature.ts` y `frontend/src/app/core/crypto/member-key.ts`). Si quien envolvió es el propio usuario, el cliente usa su propia clave pública verificada, no la que informa el servidor.
 - Los IDs (usuario, hogar, filas) los genera el navegador (UUID v7), porque forman parte del AAD.
-- Código: `frontend/src/app/core/crypto/`. Tablas: `user_keys`, `household_keys`, `household_member_keys` (ver `backend/prisma/schema.prisma`).
+- Código: `frontend/src/app/core/crypto/`. Tablas: `user_keys`, `household_keys`, `household_member_keys`, `direct_keys` (ver `backend/prisma/schema.prisma`).
+
+## Cifrado poscuántico (híbrido X25519 + ML-KEM-768)
+
+**Amenaza**: "guardar ahora, descifrar después". Quien copie hoy la base obtiene las claves públicas X25519 y las claves de hogar envueltas con ellas. Una computadora cuántica suficientemente grande (algoritmo de Shor) obtendría la privada X25519 a partir de la pública y, con ella, abriría la clave del hogar y todos los datos. La parte simétrica (XChaCha20-Poly1305 con claves de 256 bits, Argon2id, BLAKE2b) ya resiste: Grover reduce la seguridad a ~128 bits efectivos.
+
+**Qué se usa**: **X-Wing** (`draft-connolly-cfrg-xwing-kem`): un KEM híbrido que combina X25519 y **ML-KEM-768** (FIPS 203). Secreto = SHA3-256(ss_ML-KEM ‖ ss_X25519 ‖ ct_X25519 ‖ pk_X25519 ‖ etiqueta). Para abrir algo hay que romper **los dos**: si se descubre una falla en ML-KEM (es nuevo) quedamos como antes; si llega una computadora cuántica, ML-KEM sigue protegiendo. Implementación: `@noble/post-quantum` (sin auditoría externa publicada ni protección contra canal lateral; lo mitiga el esquema híbrido y que corre en el dispositivo de cada persona). Las pruebas usan los vectores del Apéndice C del borrador (versión 11).
+
+**Sobre**: `0x02 ‖ ct X-Wing (1120) ‖ AEAD` donde AEAD = `0x01 ‖ nonce(24) ‖ XChaCha20-Poly1305`, con el secreto compartido como clave y un AAD que ata el sobre a su uso. Igual en el navegador (`core/crypto/pq.ts`) y en el servidor (`backend/src/common/pq-seal.ts`).
+
+**Claves de cada persona**:
+- Par X-Wing desde una **semilla aleatoria de 32 bytes** (nunca derivada de X25519/Ed25519: quien rompiera esas obtendría también esta). Clave pública de 1216 bytes.
+- La pública se **firma con la Ed25519** de la persona (`"finanzas:pq-key:v1:<userId>:<keyVersion>:" ‖ pública`). Los demás la verifican con la Ed25519 que ya conocen: **la huella de seguridad no cambia** y el servidor no puede colar una clave X-Wing propia.
+- La semilla se guarda sellada con la KEK (`pqEncryptedSeed`) y con la RK (`pqRecoveryEncryptedSeed`), AAD `finanzas:pq-seed:v1:passphrase|recovery`. Al abrirla se comprueba que genere la pública registrada.
+
+**Qué protege**:
+| Qué | Formato poscuántico | AAD / firma |
+|---|---|---|
+| Clave del hogar para cada miembro | `wrappedKeyPq` en `household_member_keys` | AAD `finanzas:member-key:v2:<hogar>:<versión>:<persona>`; firma Ed25519 v2 sobre `"finanzas:member-key:v2:…:" ‖ wrappedKeyPq` |
+| Mensajes privados | clave de la conversación (`direct_keys`), mensajes con `keyVersion = 1` | AAD de la clave `finanzas:direct-key:v1:<hogar>:<quien abre>:<la otra persona>`; AAD del mensaje `messages:direct:<id>:<hogar>` |
+| Comprobantes de facturas | sellados por el servidor con X-Wing | AAD `finanzas:receipt:v1:<userId>` |
+
+Las firmas siguen siendo Ed25519 (falsificarlas exige la computadora cuántica en el momento del ataque, no sirve hacerlo hacia atrás). Pasar a ML-DSA (FIPS 204) queda para una fase 2.
+
+**Reglas del servidor** (`backend/src/households/member-key-wraps.ts`): según quien recibe, exige el formato que corresponde:
+- sin clave X-Wing (no migró): solo el clásico;
+- con clave X-Wing pero sin la semilla sellada con la frase: **los dos** (si recuperara con la frase, solo tendría X25519);
+- migración completa: solo el poscuántico.
+
+**Migración de cuentas existentes** (`PqMigrationService`):
+1. Al desbloquear con la clave de descifrado se genera la clave X-Wing, se firma y se publica con la semilla sellada con la KEK (`PUT /api/me/keys`, firma v2).
+2. El navegador vuelve a envolver, para sí, las claves de hogar que ya tiene, en los dos formatos (`PUT /api/me/member-keys`).
+3. Un aviso en Inicio pide **una sola vez** la frase de recuperación (`/ajustes/poscuantico`): se verifica que abra las privadas y se sella la semilla con la RK. Con eso la migración está completa y el servidor **borra los envoltorios X25519** de esa persona.
+4. Quien administra un hogar lo **rota** cuando todos los miembros activos completaron: lo nuevo queda cifrado con una versión (`household_keys.pqOnly`) que nunca estuvo envuelta solo con X25519.
+
+Cambiar la clave de descifrado o generar una frase nueva vuelve a sellar la semilla (el servidor lo exige). Las cuentas nuevas nacen poscuánticas: semilla sellada con las dos y hogar envuelto solo con X-Wing.
+
+**Límite**: una copia de la base hecha **antes** de que una persona migrara sigue expuesta a un ataque cuántico futuro: tiene el envoltorio X25519 de las versiones de clave de ese momento, y con ellas se cifró lo anterior a la rotación. Cerrarlo del todo requiere volver a cifrar los datos históricos con la clave nueva (fase 2).
 
 ## Qué queda en claro y qué se cifra (modo híbrido)
 
@@ -66,7 +109,7 @@ sequenceDiagram
 
 **Ingreso**: login con contraseña (access token de 15 min en memoria; refresh token rotativo en cookie `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, guardado en Redis) → `GET /api/me` devuelve `user_keys` cifradas → el usuario ingresa su clave de descifrado → el navegador abre las privadas → abre las claves de sus hogares. Las claves se usan en memoria y nunca se guardan en claro. Para que recargar la pestaña no pida la clave, el par de claves se guarda cifrado en la pestaña (ver *Recargar la pestaña*); al bloquear, cerrar sesión o tras inactividad se borra todo.
 
-**Cambiar la clave de descifrado**: se vuelven a cifrar las privadas con una KEK nueva. Los datos no se tocan.
+**Cambiar la clave de descifrado**: se vuelven a cifrar las privadas (y la semilla X-Wing) con una KEK nueva. Los datos no se tocan.
 
 **Invitar a un miembro**: invitación por email → la persona se registra/acepta → queda `PENDING_KEY` → el próximo admin que abra la app verifica la clave pública del invitado (huella visible) y le envuelve la clave del hogar → `ACTIVE`.
 
@@ -112,7 +155,7 @@ Es la única función donde un dato del usuario se procesa en el servidor, y es 
 
 - La foto la ven **Meta** (es su plataforma) y nuestro **servidor**, que la procesa en memoria y la **descarta**.
 - Con el OCR propio, a la **IA le llega solo el texto**, no la foto.
-- El resultado se guarda **sellado** (`crypto_box_seal`) con la clave pública X25519 de la persona: desde ese momento, ni el servidor puede leerlo. Solo la clave privada, en el navegador, lo abre.
+- El resultado se guarda **sellado** con la clave pública X-Wing de la persona (poscuántico; si todavía no completó la migración, con `crypto_box_seal` y su X25519): desde ese momento, ni el servidor puede leerlo. Solo la clave privada, en el navegador, lo abre.
 - Del número de WhatsApp se guarda solo un **HMAC**; la vinculación usa un código de un solo uso.
 - La recomendación de cuenta y categoría se calcula en el navegador.
 
@@ -147,6 +190,6 @@ Reglas de la importación:
 ## Mensajes entre miembros
 
 - **Chat del hogar**: cada mensaje se cifra con la clave del hogar (XChaCha20-Poly1305), con el dato asociado `messages` + ID del mensaje + hogar + versión de clave. Quien sale del hogar deja de leer lo nuevo cuando se rota la clave, y el servidor deja de entregarle mensajes en cuanto deja de ser miembro activo.
-- **Privados (1 a 1)**: `crypto_box` (X25519 + XSalsa20-Poly1305) entre la clave privada de quien escribe y la pública de quien recibe; solo esas dos personas lo abren (ni el resto del hogar). El texto cifrado incluye el ID del mensaje, quién lo envía y a quién, y el navegador descarta un mensaje cuyo sobre no coincide (no se puede reusar en otra conversación).
+- **Privados (1 a 1)**: con la **clave de la conversación** (32 bytes al azar), que genera quien escribe primero y envuelve con X-Wing para sí y para la otra persona (con su clave X-Wing verificada por su Ed25519), firmando las dos copias (`direct_keys`). Si las dos escriben a la vez, vale la que quedó guardada. Si alguna de las dos todavía no tiene clave X-Wing, se usa `crypto_box` (X25519 + XSalsa20-Poly1305) entre las dos claves, como los mensajes anteriores. Solo esas dos personas lo abren (ni el resto del hogar). El texto cifrado incluye el ID del mensaje, quién lo envía y a quién, y el navegador descarta un mensaje cuyo sobre no coincide (no se puede reusar en otra conversación).
 - El servidor guarda y reparte el contenido cifrado (SSE para la conversación abierta, aviso push genérico "te escribió" sin texto para quien no tiene la app abierta). Nunca lo abre ni lo registra.
 - **Nombre de usuario**: público para quien busca solo si la persona eligió aparecer en búsquedas; la búsqueda nunca devuelve emails. Al invitar por @usuario el servidor resuelve el email internamente y quien invita no lo ve.
