@@ -53,6 +53,7 @@ describe('cifrado poscuántico: claves y envoltorios (e2e)', () => {
     const [mk] = me.households[0].memberKeys;
     expect(mk.wrappedKey).toBeNull();
     expect(mk.wrappedKeyPq).toBe(u.reg.household.memberKey.wrappedKeyPq);
+    expect(me.households[0].currentKeyPqOnly).toBe(true);
   });
 
   it('el registro rechaza una clave X-Wing no firmada por su dueña o un envoltorio del formato equivocado', async () => {
@@ -87,6 +88,17 @@ describe('cifrado poscuántico: claves y envoltorios (e2e)', () => {
     expect(row.wrappedKey).toBeNull();
     expect(row.signature).toBeNull();
     expect(Buffer.from(row.wrappedKeyPq!).toString('base64')).toBe(both.wrappedKeyPq);
+
+    // La versión actual estuvo envuelta con X25519: no es "solo poscuántica" hasta rotar
+    const before = (await request(s()).get('/api/me').set(u.auth).expect(200)).body;
+    expect(before.households[0].currentKeyPqOnly).toBe(false);
+    await request(s())
+      .post(`/api/households/${u.hid}/keys/rotate`)
+      .set(u.auth)
+      .send({ version: 2, memberKeys: [{ userId: u.reg.userId, ...pqWrap(u.reg.signingPrivateKey, u.hid, 2, u.reg.userId) }] })
+      .expect(201);
+    const after = (await request(s()).get('/api/me').set(u.auth).expect(200)).body;
+    expect(after.households[0]).toMatchObject({ currentKeyVersion: 2, currentKeyPqOnly: true });
 
     // Ya activa: no se puede reemplazar la clave, y cambiar la clave de descifrado exige volver a sellar la semilla
     const k2 = pqKey(u.reg.signingPrivateKey, u.reg.userId);
@@ -144,5 +156,8 @@ describe('cifrado poscuántico: claves y envoltorios (e2e)', () => {
         ],
       })
       .expect(201);
+    // La dueña todavía recibe el formato clásico: esta versión no es "solo poscuántica"
+    const me = (await request(s()).get('/api/me').set(owner.auth).expect(200)).body;
+    expect(me.households.find((h: { id: string }) => h.id === owner.hid)).toMatchObject({ currentKeyVersion: 2, currentKeyPqOnly: false });
   });
 });

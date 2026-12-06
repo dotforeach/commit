@@ -53,6 +53,32 @@ export interface WrapRecipient {
   pqComplete: boolean;
 }
 
+/** Un miembro tal como lo devuelve GET /api/households/:id/members (campos de claves). */
+export interface MemberKeysDto {
+  userId: string;
+  status: 'PENDING_KEY' | 'ACTIVE';
+  publicKey: string | null;
+  signingPublicKey: string | null;
+  userKeyVersion: number | null;
+  pqPublicKey: string | null;
+  pqPublicKeySignature: string | null;
+  pqComplete: boolean;
+}
+
+/** Lo que la bóveda necesita para envolverle la clave del hogar a un miembro. */
+export async function recipientFromMember(m: MemberKeysDto): Promise<WrapRecipient> {
+  if (!m.publicKey || !m.signingPublicKey) throw new Error('El miembro no tiene claves');
+  return {
+    userId: m.userId,
+    publicKey: await fromBase64(m.publicKey),
+    signingPublicKey: await fromBase64(m.signingPublicKey),
+    userKeyVersion: m.userKeyVersion ?? 1,
+    pqPublicKey: m.pqPublicKey ? await fromBase64(m.pqPublicKey) : null,
+    pqPublicKeySignature: m.pqPublicKeySignature ? await fromBase64(m.pqPublicKeySignature) : null,
+    pqComplete: m.pqComplete,
+  };
+}
+
 /** Su clave X-Wing solo se usa si la firmó su Ed25519 (la de la huella verificada). */
 export class UnverifiedPqKeyError extends Error {
   constructor() {

@@ -94,6 +94,8 @@ export class MeController {
         baseCurrency: household.baseCurrency,
         isPersonal: household.isPersonal,
         currentKeyVersion: household.currentKeyVersion,
+        /** La versión actual nunca estuvo envuelta solo con X25519 (ver HouseholdKey.pqOnly). */
+        currentKeyPqOnly: household.keys.some((k) => k.version === household.currentKeyVersion && k.pqOnly),
         usdRateType: household.usdRateType,
         payload: toBase64(household.payload),
         keyVersion: household.keyVersion,

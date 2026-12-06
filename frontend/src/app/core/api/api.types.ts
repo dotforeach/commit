@@ -43,6 +43,8 @@ export interface MeHousehold {
   baseCurrency: string;
   isPersonal: boolean;
   currentKeyVersion: number;
+  /** La versión actual nunca estuvo envuelta solo con X25519 (si no, y todos migraron, se rota). */
+  currentKeyPqOnly: boolean;
   usdRateType: string;
   payload: string;
   keyVersion: number;

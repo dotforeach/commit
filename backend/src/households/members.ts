@@ -258,7 +258,7 @@ export class MembersService {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.household.updateMany({ where: { id: householdId, currentKeyVersion }, data: { currentKeyVersion: input.version } });
       if (count === 0) throw new ConflictException('La clave ya cambió; recargá');
-      await tx.householdKey.create({ data: { householdId, version: input.version } });
+      await tx.householdKey.create({ data: { householdId, version: input.version, pqOnly: rows.every((r) => r.wrappedKey === null) } });
       await tx.householdMemberKey.createMany({
         data: rows.map((r) => ({ householdId, version: input.version, wrappedById: adminId, ...r })),
       });

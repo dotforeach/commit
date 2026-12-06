@@ -96,7 +96,7 @@ export class AuthService {
             keyVersion: 1,
           },
         });
-        await tx.householdKey.create({ data: { householdId: household.id, version: 1 } });
+        await tx.householdKey.create({ data: { householdId: household.id, version: 1, pqOnly: memberKey.wrappedKey === null } });
         await tx.householdMember.create({
           data: { householdId: household.id, userId: input.userId, role: 'OWNER', status: 'ACTIVE' },
         });

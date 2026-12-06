@@ -168,6 +168,9 @@ model Household {
 model HouseholdKey {
   householdId String   @db.Uuid
   version     Int
+  /// Nunca estuvo envuelta solo con X25519: todos los envoltorios al crearla fueron X-Wing.
+  /// Si la versión actual no lo es y todos los miembros completaron la migración, el cliente rota.
+  pqOnly      Boolean  @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz
 
   household  Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)

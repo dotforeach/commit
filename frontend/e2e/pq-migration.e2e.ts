@@ -27,8 +27,11 @@ test('cuenta existente: migra a cifrado poscuántico al desbloquear y se complet
   await card.getByTestId('pq-submit').click();
   await expect(card.getByRole('alert')).toBeVisible();
 
+  // Al completar, su hogar rota a una clave que nunca estuvo envuelta solo con X25519
+  const rotation = page.waitForResponse((r) => r.url().includes('/keys/rotate') && r.request().method() === 'POST');
   await card.getByTestId('pq-phrase').fill(phrase.join(' '));
   await card.getByTestId('pq-submit').click();
+  expect((await rotation).status()).toBe(201);
   await expect(card.getByTestId('pq-active')).toBeVisible({ timeout: 15_000 });
 
   // Ajustes muestra la protección activa y el aviso desaparece

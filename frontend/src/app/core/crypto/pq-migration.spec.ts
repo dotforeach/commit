@@ -3,6 +3,7 @@ import { generateIdentity, sealPrivateKeys } from './identity';
 import { deriveKeyFromPassphrase, randomSalt, type KdfParams } from './kdf';
 import { KeyVaultService, WrongRecoveryPhraseError, type UpdateKeysRequest } from './key-vault.service';
 import { generateHouseholdKey, wrapHouseholdKey } from './member-key';
+import { householdsToCheck, readyToRotate } from './pq-migration.service';
 import { generateRecoveryPhrase, recoveryKeyFromPhrase } from './recovery-phrase';
 import { toBase64 } from './sodium';
 
@@ -38,7 +39,7 @@ async function legacyAccount() {
     },
     households: [
       {
-        id: 'h1', baseCurrency: 'USD', isPersonal: true, currentKeyVersion: 1, usdRateType: 'OFFICIAL', payload: '', keyVersion: 1, role: 'OWNER', status: 'ACTIVE',
+        id: 'h1', baseCurrency: 'USD', isPersonal: true, currentKeyVersion: 1, currentKeyPqOnly: false, usdRateType: 'OFFICIAL', payload: '', keyVersion: 1, role: 'OWNER', status: 'ACTIVE',
         memberKeys: [{ version: 1, userKeyVersion: 1, wrappedKey: await toBase64(w.wrappedKey), signature: await toBase64(w.signature), wrappedKeyPq: null, signaturePq: null, wrappedById: 'u1', wrappedBySigningPublicKey: null }],
       },
     ],
@@ -110,5 +111,26 @@ describe('migración poscuántica de una cuenta existente', () => {
     const after = applyKeys(server, change);
     // buildPassphraseChange usa los parámetros por defecto (lentos): solo verificamos que la semilla se reselló
     expect(after.keys.pqEncryptedSeed).not.toBe(server.keys.pqEncryptedSeed);
+  });
+});
+
+describe('rotación poscuántica automática', () => {
+  it('solo cuando TODOS los miembros activos completaron (los pendientes de acceso no cuentan)', () => {
+    expect(readyToRotate([{ status: 'ACTIVE', pqComplete: true }, { status: 'PENDING_KEY', pqComplete: false }])).toBe(true);
+    expect(readyToRotate([{ status: 'ACTIVE', pqComplete: true }, { status: 'ACTIVE', pqComplete: false }])).toBe(false);
+    expect(readyToRotate([])).toBe(false);
+  });
+
+  it('solo en hogares que administro y cuya clave actual no es ya solo poscuántica', async () => {
+    const { me } = await legacyAccount();
+    const h = me.households[0];
+    const mk = (over: Partial<typeof h>) => ({ ...h, ...over });
+    const households = [
+      mk({ id: 'a', role: 'OWNER' }),
+      mk({ id: 'b', role: 'ADMIN', currentKeyPqOnly: true }),
+      mk({ id: 'c', role: 'MEMBER' }),
+      mk({ id: 'd', role: 'ADMIN', status: 'PENDING_KEY' }),
+    ];
+    expect(householdsToCheck({ ...me, households }).map((x) => x.id)).toEqual(['a']);
   });
 });
