@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom, Subject } from 'rxjs';
 import { v7 as uuidv7 } from 'uuid';
 import { AuthService } from '../../core/auth/auth.service';
-import { KeyVaultService } from '../../core/crypto/key-vault.service';
+import { aeadDecrypt, aeadEncrypt } from '../../core/crypto/aead';
+import { KeyVaultService, recipientFromMember } from '../../core/crypto/key-vault.service';
 import { fromBase64, toBase64 } from '../../core/crypto/sodium';
 import { HouseholdContextService } from '../../core/households/household-context.service';
 import { SessionService } from '../../core/session/session.service';
@@ -39,10 +40,21 @@ export interface Unread {
 
 const EMPTY: Unread = { household: 0, direct: {}, total: 0 };
 
+/** Mi copia de la clave de una conversación privada (GET …/messages/direct-keys/:peerId). */
+interface DirectKeyDto {
+  wrappedKeyPq: string;
+  signaturePq: string;
+  createdById: string;
+}
+
+/** AAD de un mensaje privado cifrado con la clave de la conversación. */
+const directAad = (id: string, householdId: string) => `messages:direct:${id}:${householdId}`;
+
 /**
  * Mensajes del hogar. Todo se cifra y descifra aquí, en el navegador:
  * - chat del hogar: con la clave del hogar (como el resto de sus datos);
- * - privados: con crypto_box entre mi clave y la de la otra persona (nadie más los abre).
+ * - privados: con la clave de la conversación, envuelta con X-Wing (poscuántico) para cada una de
+ *   las dos personas; si alguna todavía no migró, con crypto_box entre las dos claves X25519.
  * Los nuevos llegan en tiempo real por SSE mientras la app está abierta.
  */
 @Injectable({ providedIn: 'root' })
@@ -63,6 +75,8 @@ export class MessagesService {
 
   private readonly myId = computed(() => this.session.me()?.user.id ?? null);
   private abort: AbortController | null = null;
+  /** hogar:persona → clave de la conversación (solo en memoria; se borra al bloquear o cambiar de hogar). */
+  private directKeys = new Map<string, Promise<Uint8Array | null>>();
   private started = false;
 
   constructor() {
@@ -131,9 +145,16 @@ export class MessagesService {
       const { payload, keyVersion } = await this.hh.seal<MessageBody>('messages', id, { text });
       body = { id, kind: 'HOUSEHOLD', payload, keyVersion };
     } else {
-      const peer = await this.peerKey(conversation);
-      const blob = await this.vault.boxFor(peer, new TextEncoder().encode(JSON.stringify(envelope(id, me, conversation, text))));
-      body = { id, kind: 'DIRECT', recipientId: conversation, payload: await toBase64(blob) };
+      const sealed = JSON.stringify(envelope(id, me, conversation, text));
+      const key = await this.conversationKey(conversation, true);
+      if (key) {
+        const blob = await aeadEncrypt(sealed, key, directAad(id, this.hh.requireHousehold().id));
+        body = { id, kind: 'DIRECT', recipientId: conversation, payload: await toBase64(blob), keyVersion: 1 };
+      } else {
+        const peer = await fromBase64((await this.member(conversation)).publicKey!);
+        const blob = await this.vault.boxFor(peer, new TextEncoder().encode(sealed));
+        body = { id, kind: 'DIRECT', recipientId: conversation, payload: await toBase64(blob) };
+      }
     }
     const dto = await firstValueFrom(this.http.post<MessageDto>(this.url(''), body));
     return { id: dto.id, conversation, senderId: me, mine: true, text, createdAt: dto.createdAt };
@@ -153,21 +174,79 @@ export class MessagesService {
         const body = await this.hh.open<MessageBody>('messages', m.id, m.payload, m.keyVersion!);
         return { ...base, text: typeof body.text === 'string' ? body.text : null };
       }
-      const plain = await this.vault.boxOpen(await this.peerKey(conversation), await fromBase64(m.payload));
+      let plain: Uint8Array;
+      if (m.keyVersion === 1) {
+        const key = await this.conversationKey(conversation, false);
+        if (!key) throw new Error('Sin clave de conversación');
+        plain = await aeadDecrypt(await fromBase64(m.payload), key, directAad(m.id, this.hh.requireHousehold().id));
+      } else {
+        plain = await this.vault.boxOpen(await fromBase64((await this.member(conversation)).publicKey!), await fromBase64(m.payload));
+      }
       return { ...base, text: checkEnvelope(JSON.parse(new TextDecoder().decode(plain)), m) };
     } catch {
       return { ...base, text: null };
     }
   }
 
-  private async peerKey(userId: string): Promise<Uint8Array> {
+  private async member(userId: string): Promise<Member> {
     let member = this.members().find((x) => x.userId === userId);
     if (!member) member = (await this.loadMembers()).find((x) => x.userId === userId);
     if (!member?.publicKey || member.status !== 'ACTIVE') throw new Error('Esa persona no es miembro activo');
-    return fromBase64(member.publicKey);
+    return member;
+  }
+
+  /**
+   * Clave de la conversación con esa persona (X-Wing). Con `create`, si todavía no existe y las dos
+   * tenemos clave poscuántica, la creo. null: hay que usar el formato clásico.
+   */
+  private conversationKey(peerId: string, create: boolean): Promise<Uint8Array | null> {
+    const cacheKey = `${this.hh.requireHousehold().id}:${peerId}`;
+    let p = this.directKeys.get(cacheKey);
+    if (!p) {
+      p = this.loadDirectKey(peerId, create);
+      this.directKeys.set(cacheKey, p);
+      // Lo que no se pudo (todavía) no queda guardado: se reintenta la próxima vez
+      p.then(
+        (k) => k || this.directKeys.delete(cacheKey),
+        () => this.directKeys.delete(cacheKey),
+      );
+    }
+    return p;
+  }
+
+  private async loadDirectKey(peerId: string, create: boolean): Promise<Uint8Array | null> {
+    const me = this.session.me();
+    const hid = this.hh.requireHousehold().id;
+    if (!me || !(await this.vault.canUseDirectKeys(me))) return null;
+    const recipient = await recipientFromMember(await this.member(peerId));
+    const url = this.url(`/direct-keys/${peerId}`);
+    const fetchMine = async () => {
+      try {
+        return await firstValueFrom(this.http.get<DirectKeyDto>(url));
+      } catch (e) {
+        if (e instanceof HttpErrorResponse && e.status === 404) return null;
+        throw e;
+      }
+    };
+    let dto = await fetchMine();
+    if (!dto) {
+      if (!create || !recipient.pqPublicKey) return null;
+      const { key, body } = await this.vault.newDirectKey(hid, me.user.id, recipient);
+      try {
+        await firstValueFrom(this.http.post(url, body));
+        return key;
+      } catch (e) {
+        // Las dos escribimos a la vez: vale la que quedó guardada
+        if (!(e instanceof HttpErrorResponse && e.status === 409)) throw e;
+        dto = await fetchMine();
+        if (!dto) return null;
+      }
+    }
+    return this.vault.openDirectKey(hid, me.user.id, recipient, dto);
   }
 
   private stop() {
+    this.directKeys = new Map();
     this.abort?.abort();
     this.abort = null;
     this.live.set(false);

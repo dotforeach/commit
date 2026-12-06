@@ -7,7 +7,8 @@ import { signKeyUpdate, type KeyUpdateFields } from './key-update';
 import { keyFingerprint } from './fingerprint';
 import { recoveryKeyFromPhrase } from './recovery-phrase';
 import { generateHouseholdKey, unwrapHouseholdKey, unwrapHouseholdKeyPq, wrapHouseholdKey, wrapHouseholdKeyPq } from './member-key';
-import { generatePqKeys, openPqSeed, sealPqSeed, signPqPublicKey, verifyPqPublicKey, type PqKeys } from './pq';
+import { openDirectKey, wrapDirectKey } from './direct-key';
+import { generatePqKeys, openPqSeed, pqOpen, sealPqSeed, signPqPublicKey, verifyPqPublicKey, type PqKeys } from './pq';
 import { fromBase64, getSodium, toBase64 } from './sodium';
 
 export class WrongPassphraseError extends Error {
@@ -259,10 +260,58 @@ export class KeyVaultService {
     return s.crypto_box_open_easy(blob.subarray(n), blob.subarray(0, n), peerPublicKey, identity.boxSecretKey);
   }
 
-  /** Abre algo sellado para mí con crypto_box_seal (p. ej. un comprobante procesado en el servidor). */
-  async openSealed(sealed: Uint8Array): Promise<Uint8Array> {
+  /**
+   * Abre algo sellado para mí: con X-Wing (si se selló con mi clave poscuántica, con ese AAD) o con
+   * crypto_box_seal. El primer byte no alcanza para distinguirlos (el sealed box empieza con una
+   * clave efímera al azar): se prueba X-Wing y, si su autenticación falla, el formato clásico.
+   */
+  async openSealed(sealed: Uint8Array, pqAad?: string): Promise<Uint8Array> {
     const identity = this.requireIdentity();
+    if (identity.pq && pqAad && sealed[0] === 0x02) {
+      try {
+        return await pqOpen(sealed, identity.pq.seed, pqAad);
+      } catch {
+        // no era X-Wing: sigue con el formato clásico
+      }
+    }
     return (await getSodium()).crypto_box_seal_open(sealed, identity.boxPublicKey, identity.boxSecretKey);
+  }
+
+  /** Puedo usar claves de conversación X-Wing: tengo mi clave poscuántica publicada. */
+  async canUseDirectKeys(me: MeResponse): Promise<boolean> {
+    return this.hasPublishedPq(me);
+  }
+
+  /**
+   * Crea la clave de una conversación privada y la envuelve para mí y para la otra persona (con
+   * su clave X-Wing, verificada con su Ed25519). Devuelve la clave y el cuerpo del alta.
+   */
+  async newDirectKey(householdId: string, myId: string, peer: WrapRecipient) {
+    const identity = this.requireIdentity();
+    if (!identity.pq) throw new Error('Sin clave poscuántica');
+    const r = await this.checkedRecipient(peer);
+    if (!r.pqPublicKey) throw new Error('Esa persona todavía no tiene clave poscuántica');
+    const key = (await getSodium()).randombytes_buf(32);
+    const b = async (w: { wrappedKeyPq: Uint8Array; signaturePq: Uint8Array }) => ({ wrappedKeyPq: await toBase64(w.wrappedKeyPq), signaturePq: await toBase64(w.signaturePq) });
+    const mine = await wrapDirectKey({ key, householdId, userId: myId, peerId: peer.userId, recipientPqPublicKey: identity.pq.publicKey, signer: identity });
+    const theirs = await wrapDirectKey({ key, householdId, userId: peer.userId, peerId: myId, recipientPqPublicKey: r.pqPublicKey, signer: identity });
+    return { key, body: { mine: await b(mine), peer: await b(theirs) } };
+  }
+
+  /** Abre mi copia de la clave de una conversación (firmada por mí o por la otra persona). */
+  async openDirectKey(householdId: string, myId: string, peer: { userId: string; signingPublicKey: Uint8Array }, dto: { wrappedKeyPq: string; signaturePq: string; createdById: string }) {
+    const identity = this.requireIdentity();
+    const signerPublicKey = dto.createdById === myId ? identity.signPublicKey : dto.createdById === peer.userId ? peer.signingPublicKey : null;
+    if (!signerPublicKey) throw new Error('La clave de la conversación la creó otra persona');
+    return openDirectKey({
+      wrappedKeyPq: await fromBase64(dto.wrappedKeyPq),
+      signaturePq: await fromBase64(dto.signaturePq),
+      householdId,
+      userId: myId,
+      peerId: peer.userId,
+      signerPublicKey,
+      identity,
+    });
   }
 
   /** Tras recargar la pestaña: reabre la bóveda con las claves guardadas en esta pestaña (si hay). */

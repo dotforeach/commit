@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { HouseholdsModule } from '../households/households.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
-import { conversationSchema, listSchema, MessagesService, sendSchema, type SendInput } from './messages.service.js';
+import { conversationSchema, directKeySchema, listSchema, MessagesService, sendSchema, type DirectKeyInput, type SendInput } from './messages.service.js';
 
 const uuid = { schema: z.uuid() };
 const conversation = { schema: conversationSchema };
@@ -32,6 +32,19 @@ export class MessagesController {
   @Get('conversations/:conversation')
   list(@Param('householdId', uuid) hid: string, @Param('conversation', conversation) c: string, @Query({ schema: listSchema }) q: z.infer<typeof listSchema>, @CurrentUser('id') uid: string) {
     return this.messages.list(hid, uid, c, q);
+  }
+
+  /** Mi copia de la clave de la conversación privada con esa persona (X-Wing). */
+  @Get('direct-keys/:peerId')
+  directKey(@Param('householdId', uuid) hid: string, @Param('peerId', uuid) peer: string, @CurrentUser('id') uid: string) {
+    return this.messages.directKey(hid, uid, peer);
+  }
+
+  @Post('direct-keys/:peerId')
+  @HttpCode(204)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async createDirectKey(@Param('householdId', uuid) hid: string, @Param('peerId', uuid) peer: string, @Body({ schema: directKeySchema }) body: DirectKeyInput, @CurrentUser('id') uid: string) {
+    await this.messages.createDirectKey(hid, uid, peer, body);
   }
 
   @Post()

@@ -1524,6 +1524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/households/{householdId}/messages/direct-keys/{peerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagesController_directKey"];
+        put?: never;
+        post: operations["MessagesController_createDirectKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/households/{householdId}/messages": {
         parameters: {
             query?: never;
@@ -4849,6 +4865,63 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MessagesController_directKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: string;
+                peerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MessagesController_createDirectKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: string;
+                peerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mine: {
+                        /** Format: base64 */
+                        wrappedKeyPq: string;
+                        /** Format: base64 */
+                        signaturePq: string;
+                    };
+                    peer: {
+                        /** Format: base64 */
+                        wrappedKeyPq: string;
+                        /** Format: base64 */
+                        signaturePq: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

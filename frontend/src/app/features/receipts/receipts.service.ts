@@ -3,7 +3,11 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { fromBase64 } from '../../core/crypto/sodium';
 import { KeyVaultService } from '../../core/crypto/key-vault.service';
+import { SessionService } from '../../core/session/session.service';
 import type { InboxReceipt, ReceiptExtraction } from './receipt.model';
+
+/** AAD del comprobante sellado con X-Wing. DEBE coincidir con backend/src/receipts/receipts.service.ts. */
+export const receiptAad = (userId: string) => `finanzas:receipt:v1:${userId}`;
 
 export interface WhatsappStatus {
   configured: boolean;
@@ -29,6 +33,7 @@ export interface Subscription {
 export class ReceiptsService {
   private readonly http = inject(HttpClient);
   private readonly vault = inject(KeyVaultService);
+  private readonly session = inject(SessionService);
 
   readonly items = signal<InboxReceipt[]>([]);
   readonly count = computed(() => this.items().length);
@@ -46,7 +51,7 @@ export class ReceiptsService {
     const opened = await Promise.all(
       items.map(async (i) => {
         try {
-          const json = new TextDecoder().decode(await this.vault.openSealed(await fromBase64(i.sealed)));
+          const json = new TextDecoder().decode(await this.vault.openSealed(await fromBase64(i.sealed), receiptAad(this.session.me()!.user.id)));
           const r = JSON.parse(json) as { source: InboxReceipt['source']; extraction: ReceiptExtraction };
           return { id: i.id, createdAt: i.createdAt, source: r.source, extraction: r.extraction } satisfies InboxReceipt;
         } catch {
