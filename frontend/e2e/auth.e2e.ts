@@ -32,6 +32,8 @@ test('registro → datos cifrados → bloqueo → desbloqueo → recarga → log
   await expect(page.getByRole('alert')).toHaveText('Clave de descifrado incorrecta.', { timeout: 15_000 });
   await page.getByLabel('Clave de descifrado').fill(passphrase);
   await page.getByRole('button', { name: 'Desbloquear' }).click();
+  // Animación de descifrado mientras trabaja (el texto final llega a lectores de pantalla)
+  await expect(page.getByTestId('decrypt-text')).toBeVisible();
   await expect(page.getByText('Finanzas de Ana Prueba')).toBeVisible({ timeout: 15_000 });
 
   // Recargar (F5): la pestaña sigue desbloqueada, sin pedir la clave

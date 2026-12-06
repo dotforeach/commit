@@ -20,6 +20,9 @@
             ></textarea>
             <mat-hint>{{ t('phraseHint') }}</mat-hint>
           </mat-form-field>
+          @if (phase(); as p) {
+            <app-decrypt-text [text]="t(p.step + (p.done ? 'Done' : 'Working'))" [done]="p.done" (revealed)="p.done && gate.fire()" />
+          }
           @if (error(); as key) {
             <p class="error" role="alert">{{ t(key) }}</p>
           }
@@ -48,6 +51,9 @@
           </mat-form-field>
           @if (newPassphrase.hasError('mismatch') && newPassphrase.controls.passphraseConfirm.touched) {
             <p class="error">{{ t('errors.mismatch') }}</p>
+          }
+          @if (phase(); as p) {
+            <app-decrypt-text [text]="t(p.step + (p.done ? 'Done' : 'Working'))" [done]="p.done" (revealed)="p.done && gate.fire()" />
           }
           @if (error(); as key) {
             <p class="error" role="alert">{{ t(key) }}</p>
