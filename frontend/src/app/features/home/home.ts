@@ -15,6 +15,7 @@ import type { HouseholdPayload } from '../../core/api/api.types';
 import { AuthService } from '../../core/auth/auth.service';
 import { decryptPayload, payloadAad } from '../../core/crypto/aead';
 import { KeyVaultService } from '../../core/crypto/key-vault.service';
+import { PqMigrationService } from '../../core/crypto/pq-migration.service';
 import { fromBase64 } from '../../core/crypto/sodium';
 import { SessionService } from '../../core/session/session.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -41,6 +42,8 @@ import { TransactionsService } from '../transactions/transactions.service';
 })
 export class Home implements OnInit {
   private readonly session = inject(SessionService);
+  /** Migración poscuántica a medias: falta sellar con la frase (aviso en Inicio). */
+  readonly pqStatus = inject(PqMigrationService).status;
   private readonly vault = inject(KeyVaultService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

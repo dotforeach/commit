@@ -6,7 +6,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersRepository } from '../users/users.repository.js';
 import type { AuthUser } from '../users/user.types.js';
 import type { RegisterInput } from './auth.schemas.js';
-import { memberKeySignedMessage, verifyEd25519 } from './member-key-signature.js';
+import { checkWrap } from '../households/member-key-wraps.js';
+import { pqKeySignedMessage, verifyEd25519 } from './member-key-signature.js';
 
 @Injectable()
 export class AuthService {
@@ -23,8 +24,21 @@ export class AuthService {
   async register(input: RegisterInput): Promise<AuthUser> {
     const { household, keys, categories } = input;
 
-    const message = memberKeySignedMessage(household.id, 1, input.userId, household.memberKey.wrappedKey);
-    if (!verifyEd25519(keys.signingPublicKey, message, household.memberKey.signature)) {
+    if (keys.pq && !verifyEd25519(keys.signingPublicKey, pqKeySignedMessage(input.userId, 1, keys.pq.pqPublicKey), keys.pq.pqPublicKeySignature)) {
+      throw new BadRequestException('La firma de la clave poscuántica no es válida');
+    }
+    // Firmas y formato del envoltorio de su hogar personal (con clave poscuántica completa: solo X-Wing)
+    let memberKey: ReturnType<typeof checkWrap>;
+    try {
+      memberKey = checkWrap({
+        householdId: household.id,
+        version: 1,
+        userId: input.userId,
+        recipient: { pqPublicKey: keys.pq?.pqPublicKey ?? null, pqRecoveryEncryptedSeed: keys.pq?.pqRecoveryEncryptedSeed ?? null },
+        signerSigningPublicKey: keys.signingPublicKey,
+        wrap: household.memberKey,
+      });
+    } catch {
       throw new BadRequestException('La firma de la clave del hogar no es válida');
     }
 
@@ -69,6 +83,7 @@ export class AuthService {
             kdfParams: keys.kdfParams,
             recoveryEncryptedKeys: keys.recoveryEncryptedKeys,
             recoveryKdfSalt: keys.recoveryKdfSalt,
+            ...keys.pq,
           },
         });
         await tx.household.create({
@@ -81,7 +96,7 @@ export class AuthService {
             keyVersion: 1,
           },
         });
-        await tx.householdKey.create({ data: { householdId: household.id, version: 1 } });
+        await tx.householdKey.create({ data: { householdId: household.id, version: 1, pqOnly: memberKey.wrappedKey === null } });
         await tx.householdMember.create({
           data: { householdId: household.id, userId: input.userId, role: 'OWNER', status: 'ACTIVE' },
         });
@@ -91,8 +106,7 @@ export class AuthService {
             version: 1,
             userId: input.userId,
             userKeyVersion: 1,
-            wrappedKey: household.memberKey.wrappedKey,
-            signature: household.memberKey.signature,
+            ...memberKey,
             wrappedById: input.userId,
           },
         });

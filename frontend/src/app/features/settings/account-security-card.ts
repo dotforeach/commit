@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { AccountService } from '../../core/auth/account.service';
+import { PqMigrationService } from '../../core/crypto/pq-migration.service';
 import { SessionService } from '../../core/session/session.service';
 import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
 
@@ -91,6 +92,21 @@ type Panel = 'password' | 'email' | 'delete' | null;
             <a mat-button routerLink="/ajustes/frase" data-testid="new-recovery-phrase">{{ t('newRecovery') }}</a>
           </div>
 
+          <!-- Protección poscuántica -->
+          <div class="row" data-testid="pq-status">
+            <div>
+              <strong>{{ t('pqTitle') }}</strong>
+              @switch (pqStatus()) {
+                @case ('complete') { <span class="meta verified">{{ t('pqComplete') }}</span> }
+                @case ('partial') { <span class="meta pending">{{ t('pqPartial') }}</span> }
+                @default { <span class="meta">{{ t('pqNone') }}</span> }
+              }
+            </div>
+            @if (pqStatus() === 'partial') {
+              <a mat-button routerLink="/ajustes/poscuantico" data-testid="pq-activate-link">{{ t('pqActivate') }}</a>
+            }
+          </div>
+
           <!-- Sesiones -->
           <div class="row">
             <div><strong>{{ t('sessionsTitle') }}</strong><span class="meta">{{ t('sessionsNote') }}</span></div>
@@ -123,6 +139,7 @@ export class AccountSecurityCard {
 
   readonly email = computed(() => this.session.me()?.user.email ?? '');
   readonly verified = computed(() => !!this.session.me()?.user.emailVerifiedAt);
+  readonly pqStatus = inject(PqMigrationService).status;
   readonly panel = signal<Panel>(null);
   readonly busy = signal(false);
   password = '';

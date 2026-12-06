@@ -4,10 +4,10 @@ import { BadRequestException, Body, ConflictException, Controller, Delete, Forbi
 import { CurrentUser } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { memberKeySignedMessage, verifyEd25519 } from '../auth/member-key-signature.js';
-import { base64Bytes, toBase64 } from '../common/base64.js';
+import { toBase64 } from '../common/base64.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { HouseholdAccessService } from './household-access.service.js';
+import { checkWrap, wrapFields, wrapRefine, wrapRefineMessage } from './member-key-wraps.js';
 
 const uuid = { schema: z.uuid() };
 // Por email (con link) o por @usuario (aviso en la app): uno de los dos
@@ -15,14 +15,14 @@ const invite = z
   .object({ email: z.email().trim().toLowerCase().max(254).optional(), username: usernameSchema.optional(), role: z.enum(['ADMIN', 'MEMBER', 'VIEWER']) })
   .refine((v) => !!v.email !== !!v.username, 'Indica un email o un nombre de usuario');
 const accept = z.object({ token: z.string().min(20).max(200) });
-const wrapped = z.object({ version: z.int().positive(), wrappedKey: base64Bytes({ exact: 80 }), signature: base64Bytes({ exact: 64 }) });
+const wrapped = z.object({ version: z.int().positive(), ...wrapFields }).refine(wrapRefine, wrapRefineMessage);
 /** Acceso para un miembro: la clave del hogar en TODAS sus versiones (para leer lo ya cifrado). */
 const grant = z.object({ keys: z.array(wrapped).min(1).max(100) });
 const role = z.object({ role: z.enum(['ADMIN', 'MEMBER', 'VIEWER']) });
 /** Rotación: versión nueva de la clave, envuelta para cada miembro activo. */
 const rotate = z.object({
   version: z.int().positive(),
-  memberKeys: z.array(z.object({ userId: z.uuid(), wrappedKey: base64Bytes({ exact: 80 }), signature: base64Bytes({ exact: 64 }) })).min(1).max(100),
+  memberKeys: z.array(z.object({ userId: z.uuid(), ...wrapFields }).refine(wrapRefine, wrapRefineMessage)).min(1).max(100),
 });
 const defaultHousehold = z.object({ householdId: z.uuid() });
 
@@ -46,7 +46,7 @@ export class MembersService {
     await this.access.require(householdId, userId, 'read');
     const rows = await this.prisma.householdMember.findMany({
       where: { householdId },
-      include: { user: { select: { id: true, email: true, displayName: true, username: true, keys: { select: { publicKey: true, signingPublicKey: true, keyVersion: true } } } } },
+      include: { user: { select: { id: true, email: true, displayName: true, username: true, keys: { select: { publicKey: true, signingPublicKey: true, keyVersion: true, pqPublicKey: true, pqPublicKeySignature: true, pqRecoveryEncryptedSeed: true } } } } },
       orderBy: { joinedAt: 'asc' },
     });
     return {
@@ -61,6 +61,11 @@ export class MembersService {
         publicKey: m.user.keys ? toBase64(m.user.keys.publicKey) : null,
         signingPublicKey: m.user.keys ? toBase64(m.user.keys.signingPublicKey) : null,
         userKeyVersion: m.user.keys?.keyVersion ?? null,
+        // Clave X-Wing firmada por su Ed25519: el cliente la verifica antes de usarla
+        pqPublicKey: m.user.keys?.pqPublicKey ? toBase64(m.user.keys.pqPublicKey) : null,
+        pqPublicKeySignature: m.user.keys?.pqPublicKeySignature ? toBase64(m.user.keys.pqPublicKeySignature) : null,
+        /** Migración completa: solo acepta el envoltorio poscuántico. */
+        pqComplete: !!m.user.keys?.pqRecoveryEncryptedSeed,
       })),
     };
   }
@@ -198,23 +203,15 @@ export class MembersService {
     const versions = household.keys.map((k) => k.version).sort((a, b) => a - b);
     const sent = input.keys.map((k) => k.version).sort((a, b) => a - b);
     if (JSON.stringify(versions) !== JSON.stringify(sent)) throw new BadRequestException('Hay que enviar todas las versiones de la clave del hogar');
-    for (const k of input.keys) {
-      if (!verifyEd25519(adminKeys.signingPublicKey, memberKeySignedMessage(householdId, k.version, targetUserId, k.wrappedKey), k.signature)) {
-        throw new BadRequestException('Firma inválida');
-      }
-    }
+    const recipient = target.user.keys;
+    const rows = input.keys.map((k) => ({
+      version: k.version,
+      ...checkWrap({ householdId, version: k.version, userId: targetUserId, recipient, signerSigningPublicKey: adminKeys.signingPublicKey, wrap: k }),
+    }));
     await this.prisma.$transaction(async (tx) => {
       await tx.householdMemberKey.deleteMany({ where: { householdId, userId: targetUserId } });
       await tx.householdMemberKey.createMany({
-        data: input.keys.map((k) => ({
-          householdId,
-          version: k.version,
-          userId: targetUserId,
-          userKeyVersion: target.user.keys!.keyVersion,
-          wrappedKey: k.wrappedKey,
-          signature: k.signature,
-          wrappedById: adminId,
-        })),
+        data: rows.map((r) => ({ householdId, userId: targetUserId, userKeyVersion: recipient.keyVersion, wrappedById: adminId, ...r })),
       });
       await tx.householdMember.update({ where: { householdId_userId: { householdId, userId: targetUserId } }, data: { status: 'ACTIVE' } });
       await tx.notification.deleteMany({ where: { householdId, type: 'MEMBER_PENDING_KEY', dedupeKey: `pending:${householdId}:${targetUserId}` } });
@@ -250,25 +247,20 @@ export class MembersService {
     const active = await this.prisma.householdMember.findMany({ where: { householdId, status: 'ACTIVE' }, include: { user: { include: { keys: true } } } });
     const ids = new Set(input.memberKeys.map((m) => m.userId));
     if (ids.size !== active.length || active.some((m) => !ids.has(m.userId))) throw new BadRequestException('La clave nueva tiene que ir para todos los miembros activos (y solo para ellos)');
-    for (const m of input.memberKeys) {
-      if (!verifyEd25519(adminKeys.signingPublicKey, memberKeySignedMessage(householdId, input.version, m.userId, m.wrappedKey), m.signature)) {
-        throw new BadRequestException('Firma inválida');
-      }
-    }
+    const rows = input.memberKeys.map((m) => {
+      const keys = active.find((a) => a.userId === m.userId)!.user.keys!;
+      return {
+        userId: m.userId,
+        userKeyVersion: keys.keyVersion,
+        ...checkWrap({ householdId, version: input.version, userId: m.userId, recipient: keys, signerSigningPublicKey: adminKeys.signingPublicKey, wrap: m }),
+      };
+    });
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.household.updateMany({ where: { id: householdId, currentKeyVersion }, data: { currentKeyVersion: input.version } });
       if (count === 0) throw new ConflictException('La clave ya cambió; recargá');
-      await tx.householdKey.create({ data: { householdId, version: input.version } });
+      await tx.householdKey.create({ data: { householdId, version: input.version, pqOnly: rows.every((r) => r.wrappedKey === null) } });
       await tx.householdMemberKey.createMany({
-        data: input.memberKeys.map((m) => ({
-          householdId,
-          version: input.version,
-          userId: m.userId,
-          userKeyVersion: active.find((a) => a.userId === m.userId)!.user.keys!.keyVersion,
-          wrappedKey: m.wrappedKey,
-          signature: m.signature,
-          wrappedById: adminId,
-        })),
+        data: rows.map((r) => ({ householdId, version: input.version, wrappedById: adminId, ...r })),
       });
     });
     return { currentKeyVersion: input.version };

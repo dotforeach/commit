@@ -2,7 +2,7 @@
 
 Finanzas personales de 0 a 100, pensadas para **Panamá**: cuentas, movimientos, presupuesto, deudas y tarjetas, ahorro e inversiones, un **Plan mágico** que ordena qué pagar primero, educación financiera y calculadoras públicas.
 
-Los datos financieros se cifran **en tu dispositivo** (conocimiento cero): ni el servidor ni sus administradores pueden leerlos. Ver [docs/arquitectura-cifrado.md](docs/arquitectura-cifrado.md).
+Los datos financieros se cifran **en tu dispositivo** (conocimiento cero): ni el servidor ni sus administradores pueden leerlos. Las claves se protegen con **cifrado poscuántico híbrido** (X25519 + ML-KEM-768, X-Wing), resistente a las computadoras cuánticas. Ver [docs/arquitectura-cifrado.md](docs/arquitectura-cifrado.md).
 
 ## Capturas
 
@@ -51,7 +51,7 @@ Más detalle (módulos, flujos y modelo de datos) en [docs/arquitectura.md](docs
 ## Stack
 
 - `backend/`: NestJS 12 (ESM), Prisma 7, PostgreSQL 18, Redis 8, BullMQ, Zod, `@nestjs/authentication`.
-- `frontend/`: Angular 22 (standalone + signals), Angular Material 3, Transloco (español, trato de tú), libsodium.
+- `frontend/`: Angular 22 (standalone + signals), Angular Material 3, Transloco (español, trato de tú), libsodium y `@noble/post-quantum` (X-Wing).
 - `ocr/` *(opcional)*: RapidOCR (modelos de PaddleOCR sobre ONNX Runtime) con FastAPI.
 - Pruebas: Vitest (unitarios y e2e de backend) y Playwright (e2e de frontend).
 
@@ -98,7 +98,7 @@ cd frontend && pnpm api:types       # regenera los tipos; si un pedido no coinci
 | Documento | Contenido |
 |---|---|
 | [docs/arquitectura.md](docs/arquitectura.md) | Componentes, módulos, flujos principales y modelo de datos |
-| [docs/arquitectura-cifrado.md](docs/arquitectura-cifrado.md) | Cifrado de conocimiento cero: claves, payload, recuperación y límites |
+| [docs/arquitectura-cifrado.md](docs/arquitectura-cifrado.md) | Cifrado de conocimiento cero: claves, cifrado poscuántico, payload, recuperación y límites |
 | [docs/facturas-whatsapp.md](docs/facturas-whatsapp.md) | Facturas por WhatsApp: configuración en Meta, OCR, IA, privacidad y costos |
 | [docs/operacion.md](docs/operacion.md) | Variables de entorno, despliegue, migraciones, estado y mantenimiento de contenidos |
 | [docs/despliegue-azure.md](docs/despliegue-azure.md) | Azure Container Apps (staging y producción), dominios, costos y CI/CD con GitHub Actions |

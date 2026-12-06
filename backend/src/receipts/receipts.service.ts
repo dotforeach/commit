@@ -11,6 +11,10 @@ import { ExtractorService } from './extractor.service.js';
 import { OcrClient } from './ocr.client.js';
 import type { ReceiptExtraction } from './receipt.schema.js';
 import { WhatsappClient } from './whatsapp.client.js';
+import { pqSeal } from '../common/pq-seal.js';
+
+/** AAD del comprobante sellado con X-Wing. DEBE coincidir con frontend/src/app/features/receipts/receipts.service.ts. */
+export const receiptAad = (userId: string) => `finanzas:receipt:v1:${userId}`;
 
 export const PLANS = { MONTHLY: { price: 2, months: 1 }, YEARLY: { price: 20, months: 12 } } as const;
 const LINK_TTL_SECONDS = 600;
@@ -167,12 +171,21 @@ export class ReceiptsService {
     }
   }
 
-  /** Sella el resultado con la clave pública X25519 del usuario (crypto_box_seal). */
+  /**
+   * Sella el resultado para el usuario: con X-Wing si completó la migración poscuántica (ver
+   * pq-seal.ts), si no con su X25519 (crypto_box_seal). Desde ahí, ni el servidor lo puede leer.
+   */
   async store(userId: string, receipt: SealedReceipt) {
-    const keys = await this.prisma.userKeys.findUnique({ where: { userId }, select: { publicKey: true } });
+    const keys = await this.prisma.userKeys.findUnique({ where: { userId }, select: { publicKey: true, pqPublicKey: true, pqRecoveryEncryptedSeed: true } });
     if (!keys) throw new NotFoundException('El usuario no tiene claves');
-    await sodium.ready;
-    const sealed = sodium.crypto_box_seal(new TextEncoder().encode(JSON.stringify(receipt)), new Uint8Array(keys.publicKey));
+    const plain = new TextEncoder().encode(JSON.stringify(receipt));
+    let sealed: Uint8Array;
+    if (keys.pqPublicKey && keys.pqRecoveryEncryptedSeed) {
+      sealed = await pqSeal(plain, keys.pqPublicKey, receiptAad(userId));
+    } else {
+      await sodium.ready;
+      sealed = sodium.crypto_box_seal(plain, new Uint8Array(keys.publicKey));
+    }
     await this.prisma.receiptInboxItem.create({ data: { userId, sealed: Buffer.from(sealed) } });
   }
 

@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/member-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MeController_rewrapOwn"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/username-available": {
         parameters: {
             query?: never;
@@ -1508,6 +1524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/households/{householdId}/messages/direct-keys/{peerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagesController_directKey"];
+        put?: never;
+        post: operations["MessagesController_createDirectKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/households/{householdId}/messages": {
         parameters: {
             query?: never;
@@ -1627,6 +1659,16 @@ export interface operations {
                         recoveryEncryptedKeys: string;
                         /** Format: base64 */
                         recoveryKdfSalt: string;
+                        pq?: {
+                            /** Format: base64 */
+                            pqPublicKey: string;
+                            /** Format: base64 */
+                            pqPublicKeySignature: string;
+                            /** Format: base64 */
+                            pqEncryptedSeed: string;
+                            /** Format: base64 */
+                            pqRecoveryEncryptedSeed: string;
+                        };
                     };
                     household: {
                         /** Format: uuid */
@@ -1636,9 +1678,13 @@ export interface operations {
                         payload: string;
                         memberKey: {
                             /** Format: base64 */
-                            wrappedKey: string;
+                            wrappedKey?: string;
                             /** Format: base64 */
-                            signature: string;
+                            signature?: string;
+                            /** Format: base64 */
+                            wrappedKeyPq?: string;
+                            /** Format: base64 */
+                            signaturePq?: string;
                         };
                     };
                     categories: {
@@ -1974,12 +2020,55 @@ export interface operations {
                         recoveryKdfSalt: string;
                     };
                     /** Format: base64 */
+                    pqPublicKey?: string;
+                    /** Format: base64 */
+                    pqPublicKeySignature?: string;
+                    /** Format: base64 */
+                    pqEncryptedSeed?: string;
+                    /** Format: base64 */
+                    pqRecoveryEncryptedSeed?: string;
+                    /** Format: base64 */
                     signature: string;
                 };
             };
         };
         responses: {
-            204: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MeController_rewrapOwn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        /** Format: uuid */
+                        householdId: string;
+                        version: number;
+                        /** Format: base64 */
+                        wrappedKey?: string;
+                        /** Format: base64 */
+                        signature?: string;
+                        /** Format: base64 */
+                        wrappedKeyPq?: string;
+                        /** Format: base64 */
+                        signaturePq?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2489,9 +2578,13 @@ export interface operations {
                     keys: {
                         version: number;
                         /** Format: base64 */
-                        wrappedKey: string;
+                        wrappedKey?: string;
                         /** Format: base64 */
-                        signature: string;
+                        signature?: string;
+                        /** Format: base64 */
+                        wrappedKeyPq?: string;
+                        /** Format: base64 */
+                        signaturePq?: string;
                     }[];
                 };
             };
@@ -2569,9 +2662,13 @@ export interface operations {
                         /** Format: uuid */
                         userId: string;
                         /** Format: base64 */
-                        wrappedKey: string;
+                        wrappedKey?: string;
                         /** Format: base64 */
-                        signature: string;
+                        signature?: string;
+                        /** Format: base64 */
+                        wrappedKeyPq?: string;
+                        /** Format: base64 */
+                        signaturePq?: string;
                     }[];
                 };
             };
@@ -4768,6 +4865,63 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MessagesController_directKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: string;
+                peerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MessagesController_createDirectKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: string;
+                peerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mine: {
+                        /** Format: base64 */
+                        wrappedKeyPq: string;
+                        /** Format: base64 */
+                        signaturePq: string;
+                    };
+                    peer: {
+                        /** Format: base64 */
+                        wrappedKeyPq: string;
+                        /** Format: base64 */
+                        signaturePq: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

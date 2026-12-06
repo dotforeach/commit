@@ -30,26 +30,26 @@ datasource db {
 // ─────────────────────────────────────────────────────────────
 
 model User {
-  id                    String    @id @default(uuid(7)) @db.Uuid
-  email                 String    @unique @db.Citext
-  passwordHash          String // contraseña de LOGIN (scrypt, @nestjs/authentication)
-  displayName           String // visible para los miembros de sus hogares
+  id                     String    @id @default(uuid(7)) @db.Uuid
+  email                  String    @unique @db.Citext
+  passwordHash           String // contraseña de LOGIN (scrypt, @nestjs/authentication)
+  displayName            String // visible para los miembros de sus hogares
   /// Nombre de usuario único (@ana_p): 3-20 caracteres, minúsculas, números, _ y . Sin distinguir mayúsculas.
-  username              String?   @unique @db.Citext
+  username               String?   @unique @db.Citext
   /// Aparece en las búsquedas de usuarios (al invitar). Por defecto sí; se puede ocultar en Ajustes.
-  discoverable          Boolean   @default(true)
-  locale                String    @default("es-PA")
-  timezone              String    @default("America/Panama")
-  defaultHouseholdId    String?   @db.Uuid
-  onboardingStep        Int       @default(0)
-  onboardingCompletedAt DateTime? @db.Timestamptz
-  emailVerifiedAt       DateTime? @db.Timestamptz
+  discoverable           Boolean   @default(true)
+  locale                 String    @default("es-PA")
+  timezone               String    @default("America/Panama")
+  defaultHouseholdId     String?   @db.Uuid
+  onboardingStep         Int       @default(0)
+  onboardingCompletedAt  DateTime? @db.Timestamptz
+  emailVerifiedAt        DateTime? @db.Timestamptz
   /// Recordatorio único (sin la frase) de guardar la frase de recuperación. También se marca al generar una frase nueva.
   recoveryReminderSentAt DateTime? @db.Timestamptz
   /// Cuenta eliminada y anonimizada (se conserva solo para verificar claves que compartió en hogares).
-  deletedAt             DateTime? @db.Timestamptz
-  createdAt             DateTime  @default(now()) @db.Timestamptz
-  updatedAt             DateTime  @updatedAt @db.Timestamptz
+  deletedAt              DateTime? @db.Timestamptz
+  createdAt              DateTime  @default(now()) @db.Timestamptz
+  updatedAt              DateTime  @updatedAt @db.Timestamptz
 
   keys                UserKeys?
   defaultHousehold    Household?            @relation("UserDefaultHousehold", fields: [defaultHouseholdId], references: [id], onDelete: SetNull)
@@ -60,6 +60,9 @@ model User {
   invitationsReceived HouseholdInvitation[] @relation("InvitationInvitee")
   messagesSent        Message[]             @relation("MessageSender")
   messagesReceived    Message[]             @relation("MessageRecipient")
+  directKeys          DirectKey[]           @relation("DirectKeyRecipient")
+  directKeysPeer      DirectKey[]           @relation("DirectKeyPeer")
+  directKeysCreated   DirectKey[]           @relation("DirectKeyCreator")
   conversationReads   ConversationRead[]
   ownedAccounts       Account[]             @relation("AccountOwner")
   transactionsCreated Transaction[]         @relation("TransactionCreator")
@@ -83,17 +86,22 @@ model User {
 /// el navegador las cifra con una clave derivada (Argon2id) de la clave de descifrado,
 /// y una segunda copia con la clave derivada de la frase de recuperación (24 palabras).
 model UserKeys {
-  userId                String   @id @db.Uuid
-  keyVersion            Int      @default(1) // sube al resetear claves (pérdida de clave + frase)
-  publicKey             Bytes // X25519, para recibir claves de hogar
-  signingPublicKey      Bytes // Ed25519, para verificar quién envolvió una clave
-  encryptedPrivateKeys  Bytes // privadas cifradas con la clave de descifrado
-  kdfSalt               Bytes
-  kdfParams             Json // { alg: "argon2id13", opsLimit, memLimit }
-  recoveryEncryptedKeys Bytes // privadas cifradas con la frase de recuperación
-  recoveryKdfSalt       Bytes
-  createdAt             DateTime @default(now()) @db.Timestamptz
-  updatedAt             DateTime @updatedAt @db.Timestamptz
+  userId                  String   @id @db.Uuid
+  keyVersion              Int      @default(1) // sube al resetear claves (pérdida de clave + frase)
+  publicKey               Bytes // X25519, para recibir claves de hogar
+  signingPublicKey        Bytes // Ed25519, para verificar quién envolvió una clave
+  encryptedPrivateKeys    Bytes // privadas cifradas con la clave de descifrado
+  kdfSalt                 Bytes
+  kdfParams               Json // { alg: "argon2id13", opsLimit, memLimit }
+  recoveryEncryptedKeys   Bytes // privadas cifradas con la frase de recuperación
+  recoveryKdfSalt         Bytes
+  /// Poscuántico (X-Wing = X25519 + ML-KEM-768). Nulos hasta que la persona migra.
+  pqPublicKey             Bytes? // 1216 bytes
+  pqPublicKeySignature    Bytes? // Ed25519 de la persona sobre "finanzas:pq-key:v1:<userId>:<keyVersion>:" ‖ pqPublicKey
+  pqEncryptedSeed         Bytes? // semilla X-Wing cifrada con la clave de descifrado
+  pqRecoveryEncryptedSeed Bytes? // …y con la frase: recién entonces se borran los envoltorios viejos
+  createdAt               DateTime @default(now()) @db.Timestamptz
+  updatedAt               DateTime @updatedAt @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -134,6 +142,7 @@ model Household {
   members           HouseholdMember[]
   invitations       HouseholdInvitation[]
   messages          Message[]
+  directKeys        DirectKey[]
   conversationReads ConversationRead[]
   defaultForUsers   User[]                  @relation("UserDefaultHousehold")
   accounts          Account[]
@@ -163,6 +172,9 @@ model Household {
 model HouseholdKey {
   householdId String   @db.Uuid
   version     Int
+  /// Nunca estuvo envuelta solo con X25519: todos los envoltorios al crearla fueron X-Wing.
+  /// Si la versión actual no lo es y todos los miembros completaron la migración, el cliente rota.
+  pqOnly      Boolean  @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz
 
   household  Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)
@@ -172,15 +184,17 @@ model HouseholdKey {
   @@map("household_keys")
 }
 
-/// La clave del hogar (versión `version`) envuelta con la clave pública del miembro
-/// (sealed box X25519) y firmada por quien la envolvió.
+/// La clave del hogar (versión `version`) envuelta con la clave pública del miembro y firmada
+/// por quien la envolvió: sealed box X25519 (viejo) y/o X-Wing (poscuántico). Al menos uno.
 model HouseholdMemberKey {
   householdId    String   @db.Uuid
   version        Int
   userId         String   @db.Uuid
   userKeyVersion Int // versión de UserKeys con la que se envolvió
-  wrappedKey     Bytes
-  signature      Bytes // Ed25519 de quien envolvió, sobre (householdId, version, userId, wrappedKey)
+  wrappedKey     Bytes? // sealed box X25519; se borra cuando la persona completa la migración poscuántica
+  signature      Bytes? // Ed25519 de quien envolvió, sobre (householdId, version, userId, wrappedKey)
+  wrappedKeyPq   Bytes? // X-Wing ‖ XChaCha20-Poly1305
+  signaturePq    Bytes? // Ed25519 sobre "finanzas:member-key:v2:…" ‖ wrappedKeyPq
   wrappedById    String   @db.Uuid
   createdAt      DateTime @default(now()) @db.Timestamptz
 
@@ -209,22 +223,22 @@ model HouseholdMember {
 }
 
 model HouseholdInvitation {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  householdId String        @db.Uuid
-  email       String        @db.Citext
-  role        HouseholdRole
-  tokenHash   String        @unique
-  invitedById String        @db.Uuid
+  id            String        @id @default(uuid(7)) @db.Uuid
+  householdId   String        @db.Uuid
+  email         String        @db.Citext
+  role          HouseholdRole
+  tokenHash     String        @unique
+  invitedById   String        @db.Uuid
   /// Invitación dirigida a un usuario (por su @usuario): la acepta desde la app, sin link.
-  invitedUserId String?     @db.Uuid
-  expiresAt   DateTime      @db.Timestamptz
-  acceptedAt  DateTime?     @db.Timestamptz
-  revokedAt   DateTime?     @db.Timestamptz
-  createdAt   DateTime      @default(now()) @db.Timestamptz
+  invitedUserId String?       @db.Uuid
+  expiresAt     DateTime      @db.Timestamptz
+  acceptedAt    DateTime?     @db.Timestamptz
+  revokedAt     DateTime?     @db.Timestamptz
+  createdAt     DateTime      @default(now()) @db.Timestamptz
 
-  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  invitedBy User      @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
-  invitedUser User?   @relation("InvitationInvitee", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  invitedBy   User      @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+  invitedUser User?     @relation("InvitationInvitee", fields: [invitedUserId], references: [id], onDelete: Cascade)
 
   @@index([householdId])
   @@index([email])
@@ -1198,7 +1212,7 @@ model LearningProgress {
 
 enum MessageKind {
   HOUSEHOLD // chat del hogar: cifrado con la clave del hogar
-  DIRECT // privado entre dos miembros: cifrado con crypto_box (claves de las dos personas)
+  DIRECT // privado entre dos miembros: crypto_box (clásico) o la clave de la conversación (X-Wing)
 }
 
 /// Mensaje entre miembros de un hogar. El contenido (`payload`) va CIFRADO en el navegador:
@@ -1211,7 +1225,8 @@ model Message {
   /// Solo en DIRECT
   recipientId String?     @db.Uuid
   payload     Bytes
-  /// Solo en HOUSEHOLD: versión de la clave del hogar con la que se cifró
+  /// HOUSEHOLD: versión de la clave del hogar. DIRECT: null = crypto_box (clásico);
+  /// 1 = clave de la conversación (DirectKey, envuelta con X-Wing).
   keyVersion  Int?
   createdAt   DateTime    @default(now()) @db.Timestamptz
 
@@ -1222,6 +1237,27 @@ model Message {
   @@index([householdId, kind, createdAt(sort: Desc)])
   @@index([householdId, senderId, recipientId, createdAt(sort: Desc)])
   @@map("messages")
+}
+
+/// Clave de una conversación privada (32 bytes al azar, la genera quien escribe primero), envuelta
+/// con X-Wing para cada una de las dos personas y firmada por quien la creó. Una fila por
+/// destinatario: (hogar, quien la abre, la otra persona).
+model DirectKey {
+  householdId  String   @db.Uuid
+  userId       String   @db.Uuid
+  peerId       String   @db.Uuid
+  wrappedKeyPq Bytes
+  signaturePq  Bytes // Ed25519 de quien la creó, sobre "finanzas:direct-key:v1:<hogar>:<userId>:<peerId>:" ‖ wrappedKeyPq
+  createdById  String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User      @relation("DirectKeyRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  peer      User      @relation("DirectKeyPeer", fields: [peerId], references: [id], onDelete: Cascade)
+  createdBy User      @relation("DirectKeyCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@id([householdId, userId, peerId])
+  @@map("direct_keys")
 }
 
 /// Hasta cuándo leyó cada persona cada conversación (para contar no leídos).

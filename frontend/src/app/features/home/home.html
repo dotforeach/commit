@@ -2,6 +2,19 @@
   <section class="home">
     <h2>{{ t('greeting', { name: displayName() }) }}</h2>
 
+    @if (pqStatus() === 'partial') {
+      <mat-card appearance="outlined" class="onboarding" data-testid="pq-banner">
+        <mat-card-header>
+          <mat-icon mat-card-avatar fontSet="material-symbols-outlined" aria-hidden="true">shield</mat-icon>
+          <mat-card-title>{{ t('pq.title') }}</mat-card-title>
+          <mat-card-subtitle>{{ t('pq.body') }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <a mat-flat-button routerLink="/ajustes/poscuantico">{{ t('pq.action') }}</a>
+        </mat-card-actions>
+      </mat-card>
+    }
+
     @if (!me()?.user?.onboardingCompletedAt) {
       <mat-card appearance="outlined" class="onboarding" data-testid="onboarding-banner">
         <mat-card-header>

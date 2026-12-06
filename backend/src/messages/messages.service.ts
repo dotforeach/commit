@@ -3,6 +3,8 @@ import type { Redis } from 'ioredis';
 import { Observable } from 'rxjs';
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
+import { directKeySignedMessage, verifyEd25519 } from '../auth/member-key-signature.js';
+import { base64Bytes, toBase64 } from '../common/base64.js';
 import { HouseholdAccessService } from '../households/household-access.service.js';
 import { PushService } from '../notifications/push.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -10,6 +12,8 @@ import { REDIS } from '../redis/redis.constants.js';
 
 /** Tamaño máximo del contenido cifrado (≈ 4000 caracteres de texto). */
 const MAX_PAYLOAD = 16 * 1024;
+/** Clave de conversación (32 bytes) envuelta con X-Wing: 0x02 ‖ ct(1120) ‖ 0x01 ‖ nonce(24) ‖ clave(32) ‖ tag(16). */
+const DIRECT_WRAP_BYTES = 1 + 1120 + 1 + 24 + 32 + 16;
 const HEARTBEAT_MS = 25_000;
 const ONLINE_TTL_S = 60;
 
@@ -21,7 +25,13 @@ export const sendSchema = z
     payload: z.base64().max(Math.ceil((MAX_PAYLOAD * 4) / 3) + 4),
     keyVersion: z.number().int().positive().optional(),
   })
-  .refine((m) => (m.kind === 'DIRECT' ? !!m.recipientId && m.keyVersion === undefined : !m.recipientId && m.keyVersion !== undefined), 'Mensaje mal formado');
+  // DIRECT: sin keyVersion = crypto_box (clásico); keyVersion 1 = clave de la conversación (X-Wing)
+  .refine((m) => (m.kind === 'DIRECT' ? !!m.recipientId && (m.keyVersion === undefined || m.keyVersion === 1) : !m.recipientId && m.keyVersion !== undefined), 'Mensaje mal formado');
+
+const directWrap = z.object({ wrappedKeyPq: base64Bytes({ exact: DIRECT_WRAP_BYTES }), signaturePq: base64Bytes({ exact: 64 }) });
+/** Alta de la clave de una conversación privada: envuelta para mí y para la otra persona. */
+export const directKeySchema = z.object({ mine: directWrap, peer: directWrap });
+export type DirectKeyInput = z.infer<typeof directKeySchema>;
 export type SendInput = z.infer<typeof sendSchema>;
 
 /** "household" (chat del hogar) o el ID de la otra persona (privado). */
@@ -73,6 +83,42 @@ export class MessagesService implements OnModuleDestroy {
     await this.subscriber?.quit();
   }
 
+  /** Mi copia de la clave de la conversación con `peerId` (o 404 si todavía no existe). */
+  async directKey(householdId: string, userId: string, peerId: string) {
+    await this.access.require(householdId, userId, 'read');
+    const k = await this.prisma.directKey.findUnique({ where: { householdId_userId_peerId: { householdId, userId, peerId } } });
+    if (!k) throw new NotFoundException('Esa conversación todavía no tiene clave');
+    return { wrappedKeyPq: toBase64(k.wrappedKeyPq), signaturePq: toBase64(k.signaturePq), createdById: k.createdById };
+  }
+
+  /**
+   * Crea la clave de la conversación: quien escribe primero la genera, la envuelve con X-Wing para
+   * sí y para la otra persona, y firma las dos copias. Las dos deben tener clave poscuántica. Si
+   * ya existe (las dos escribieron a la vez), 409: el cliente usa la que quedó.
+   */
+  async createDirectKey(householdId: string, userId: string, peerId: string, input: DirectKeyInput) {
+    await this.access.require(householdId, userId, 'read');
+    if (peerId === userId) throw new BadRequestException('No puedes escribirte a ti');
+    const peer = await this.prisma.householdMember.findUnique({ where: { householdId_userId: { householdId, userId: peerId } }, include: { user: { include: { keys: true } } } });
+    if (!peer || peer.status !== 'ACTIVE') throw new NotFoundException('Esa persona no es miembro del hogar');
+    const mine = await this.prisma.userKeys.findUniqueOrThrow({ where: { userId } });
+    if (!mine.pqPublicKey || !peer.user.keys?.pqPublicKey) throw new BadRequestException('Las dos personas necesitan clave poscuántica');
+    for (const [recipient, other, w] of [[userId, peerId, input.mine], [peerId, userId, input.peer]] as const) {
+      if (!verifyEd25519(mine.signingPublicKey, directKeySignedMessage(householdId, recipient, other, w.wrappedKeyPq), w.signaturePq)) throw new BadRequestException('Firma inválida');
+    }
+    try {
+      await this.prisma.directKey.createMany({
+        data: [
+          { householdId, userId, peerId, ...input.mine, createdById: userId },
+          { householdId, userId: peerId, peerId: userId, ...input.peer, createdById: userId },
+        ],
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('La conversación ya tiene clave');
+      throw e;
+    }
+  }
+
   async send(householdId: string, userId: string, input: SendInput): Promise<MessageDto> {
     const { currentKeyVersion } = await this.access.require(householdId, userId, 'read');
     if (input.kind === 'HOUSEHOLD' && input.keyVersion !== currentKeyVersion) throw new ConflictException('La clave del hogar cambió: recarga la app');
@@ -80,6 +126,10 @@ export class MessagesService implements OnModuleDestroy {
       if (input.recipientId === userId) throw new BadRequestException('No puedes escribirte a ti');
       const r = await this.prisma.householdMember.findUnique({ where: { householdId_userId: { householdId, userId: input.recipientId! } } });
       if (!r || r.status !== 'ACTIVE') throw new NotFoundException('Esa persona no es miembro del hogar');
+      if (input.keyVersion === 1) {
+        const k = await this.prisma.directKey.findUnique({ where: { householdId_userId_peerId: { householdId, userId, peerId: input.recipientId! } } });
+        if (!k) throw new ConflictException('Esa conversación todavía no tiene clave');
+      }
     }
     const payload = Buffer.from(input.payload, 'base64');
     if (payload.length === 0 || payload.length > MAX_PAYLOAD) throw new BadRequestException('Mensaje demasiado largo');

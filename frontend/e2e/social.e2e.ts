@@ -68,8 +68,13 @@ test('usuarios: sugerencias al invitar por @usuario, aceptar en la app y mensaje
   await a.goto('/inicio');
   await b.goto('/mensajes');
   await b.locator('a[data-conversation="Lu Dueña"]').click();
+  // Las dos cuentas son poscuánticas: el primer mensaje crea la clave de la conversación (X-Wing)
+  const directKey = b.waitForResponse((r) => r.url().includes('/messages/direct-keys/') && r.request().method() === 'POST');
+  const sent = b.waitForRequest((r) => r.url().endsWith('/messages') && r.method() === 'POST');
   await b.getByTestId('message-input').fill('Esto es solo para ti');
   await b.getByTestId('message-send').click();
+  expect((await directKey).status()).toBe(204);
+  expect((await sent).postDataJSON()).toMatchObject({ kind: 'DIRECT', keyVersion: 1 });
   await expect(b.locator('.bubble.mine')).toContainText('Esto es solo para ti');
   await expect(a.getByTestId('nav-messages')).toHaveAttribute('aria-label', /1 sin leer/, { timeout: 20_000 });
   await a.getByTestId('nav-messages').click();
