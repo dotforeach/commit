@@ -111,6 +111,11 @@ export const routes: Routes = [
       import('./features/auth/change-passphrase/change-passphrase').then((m) => m.ChangePassphrase),
   },
   {
+    path: 'ajustes/poscuantico',
+    canActivate: [authGuard, unlockedGuard],
+    loadComponent: () => import('./features/auth/pq-activate/pq-activate').then((m) => m.PqActivate),
+  },
+  {
     path: 'ajustes/frase',
     canActivate: [authGuard, unlockedGuard],
     loadComponent: () =>

@@ -246,6 +246,11 @@
       "subtitle": "En tu moneda principal. Pasa el cursor o mira la lista para ver cada monto.",
       "uncategorized": "Sin categoría",
       "other": "Otros"
+    },
+    "pq": {
+      "title": "Activa la protección poscuántica",
+      "body": "Tus claves ya usan cifrado resistente a computadoras cuánticas. Falta un paso: escribir tu frase de recuperación una vez.",
+      "action": "Activar"
     }
   },
   "categories": {
@@ -2009,7 +2014,12 @@
       "emailTaken": "Ese correo ya está en uso.",
       "tooMany": "Demasiados intentos. Espera un momento.",
       "error": "No se pudo completar. Prueba de nuevo."
-    }
+    },
+    "pqTitle": "Protección poscuántica",
+    "pqComplete": "Activa: tus claves usan X25519 + ML-KEM-768 (resistente a computadoras cuánticas).",
+    "pqPartial": "Falta un paso: escribir tu frase de recuperación una vez.",
+    "pqNone": "Se activa sola la próxima vez que desbloquees con tu clave de descifrado.",
+    "pqActivate": "Activar"
   },
   "homeReceipts": {
     "title": "Facturas por WhatsApp",
@@ -2280,6 +2290,27 @@
       "wrongPassphrase": "Clave de descifrado incorrecta.",
       "mismatch": "Alguna palabra no coincide. Revisa la frase.",
       "generic": "No pudimos guardar la frase nueva. Prueba de nuevo."
+    }
+  },
+  "pqActivate": {
+    "title": "Protección poscuántica",
+    "subtitle": "Cifrado híbrido X25519 + ML-KEM-768 (estándar FIPS 203).",
+    "why": "Tus claves de hogar ya están protegidas con cifrado resistente a computadoras cuánticas. Para que tu frase de recuperación también pueda abrirlas, escríbela una vez aquí.",
+    "once": "Se verifica en tu dispositivo y no sale de él. Después borramos el cifrado anterior de tus claves.",
+    "phrase": "Frase de recuperación",
+    "phraseHint": "Las 24 palabras, en orden, separadas por espacios. Las tildes son opcionales.",
+    "submit": "Activar protección",
+    "later": "Más tarde",
+    "working": "Sellando tu clave poscuántica con la frase…",
+    "done": "Protección poscuántica activa",
+    "active": "Listo: tus datos están protegidos con cifrado poscuántico, y tu frase de recuperación sigue sirviendo.",
+    "home": "Ir al inicio",
+    "back": "Volver a Ajustes",
+    "notYet": "Todavía no hay una clave poscuántica en esta cuenta. Se crea sola la próxima vez que desbloquees con tu clave de descifrado.",
+    "errors": {
+      "invalidPhrase": "La frase no es válida: revisa que sean 24 palabras de la lista, en orden.",
+      "wrongPhrase": "Esa frase no corresponde a esta cuenta.",
+      "generic": "No pudimos activar la protección. Prueba de nuevo."
     }
   }
 }
