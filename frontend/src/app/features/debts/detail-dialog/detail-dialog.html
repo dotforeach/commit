@@ -27,6 +27,11 @@
     @if (debt().termMonths) {
       <button mat-button type="button" (click)="schedule()">{{ t('viewSchedule') }}</button>
     }
+    @if (household.canWrite() || attachments.of(debt().id).length > 0) {
+      <button mat-button type="button" (click)="openAttachments({ debtId: debt().id }, debt().name)">
+        {{ t('detail.documents', { n: attachments.of(debt().id).length }) }}
+      </button>
+    }
 
     @if (payments().length === 0) {
       <p class="meta">{{ t('detail.noPayments') }}</p>
@@ -58,6 +63,13 @@
             </dl>
             @if (household.canWrite()) {
               <button mat-button type="button" (click)="editBreakdown(row.payment)">{{ t('detail.editBreakdown') }}</button>
+            }
+            @if (row.payment.transactionId; as tx) {
+              @if (household.canWrite() || attachments.of(tx).length > 0) {
+                <button mat-button type="button" (click)="openReceipts(tx, row.payment)">
+                  {{ t('detail.receipts', { n: attachments.of(tx).length }) }}
+                </button>
+              }
             }
           </li>
         }

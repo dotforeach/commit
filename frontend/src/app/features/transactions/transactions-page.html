@@ -106,11 +106,19 @@
     }
 
     <ng-template #actions let-e let-label="label">
+      @if (attachmentCount(e); as n) {
+        <button mat-button class="clip-count" (click)="openAttachments(e)" [attr.aria-label]="t('attachmentsOf', { description: label, n: n })">
+          <mat-icon fontSet="material-symbols-outlined">attach_file</mat-icon>{{ n }}
+        </button>
+      }
       @if (household.canWrite()) {
         <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="t('actions', { description: label })">
           <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
         </button>
         <mat-menu #menu="matMenu">
+          <button mat-menu-item (click)="openAttachments(e)">
+            <mat-icon fontSet="material-symbols-outlined">attach_file</mat-icon>{{ t('attachments') }}
+          </button>
           @if (editable(e)) {
             <button mat-menu-item (click)="edit(e)">
               <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>{{ t('edit') }}

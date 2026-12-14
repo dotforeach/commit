@@ -1,4 +1,27 @@
 {
+  "attachments": {
+    "title": "Comprobantes de {{name}}",
+    "empty": "Todavía no hay comprobantes.",
+    "add": "Agregar archivos",
+    "hint": "PDF o imagen (JPG, PNG, WebP), hasta 5 MB cada uno y 10 por registro. Se guardan cifrados.",
+    "open": "Abrir",
+    "download": "Descargar",
+    "close": "Cerrar",
+    "remove": "Eliminar {{name}}",
+    "delete": {
+      "title": "Eliminar comprobante",
+      "message": "¿Eliminar «{{name}}»? No se puede recuperar.",
+      "confirm": "Eliminar",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "type": "«{{name}}» no es un PDF ni una imagen JPG, PNG o WebP.",
+      "size": "«{{name}}» pesa más de 5 MB.",
+      "save": "No pudimos guardar el cambio. Prueba de nuevo.",
+      "load": "No pudimos cargar los comprobantes.",
+      "open": "No pudimos abrir el archivo."
+    }
+  },
   "app": {
     "name": "Commit"
   },
@@ -432,6 +455,8 @@
     "debtShort": "deuda actual"
   },
   "transactions": {
+    "attachments": "Comprobantes",
+    "attachmentsOf": "Comprobantes de {{description}} ({{n}})",
     "title": "Movimientos",
     "subtitle": "Tus ingresos, gastos y transferencias. Todo se cifra antes de salir de tu dispositivo.",
     "new": "Nuevo movimiento",
@@ -460,6 +485,7 @@
       "title": "Eliminar movimiento",
       "message": "¿Eliminar «{{description}}»?",
       "messageTransfer": "¿Eliminar la transferencia «{{description}}»? Se eliminan la salida y la entrada.",
+      "attachments": "También se borran sus comprobantes ({{n}}).",
       "confirm": "Eliminar",
       "cancel": "Cancelar"
     },
@@ -736,6 +762,7 @@
     "deleteDialog": {
       "title": "Eliminar deuda",
       "message": "¿Eliminar «{{name}}»? Los movimientos de los pagos se conservan.",
+      "documents": "Se borran los documentos de la deuda ({{n}}).",
       "confirm": "Eliminar",
       "cancel": "Cancelar"
     },
@@ -808,6 +835,12 @@
       "description": "Cuota {{name}}",
       "noAccounts": "No tienes cuentas en {{currency}} para pagar esta deuda."
     },
+    "undoDialog": {
+      "title": "Deshacer el pago",
+      "message": "Se borran el pago, su movimiento y sus comprobantes ({{n}}).",
+      "confirm": "Deshacer",
+      "cancel": "Cancelar"
+    },
     "breakdown": {
       "principalPart": "Capital",
       "interestPart": "Interés",
@@ -822,7 +855,9 @@
       "totals": "En qué se fue lo pagado",
       "payments": "Pagos",
       "noPayments": "Esta deuda no tiene pagos registrados.",
-      "editBreakdown": "Editar desglose"
+      "editBreakdown": "Editar desglose",
+      "documents": "Documentos de la deuda ({{n}})",
+      "receipts": "Comprobantes ({{n}})"
     },
     "schedule": {
       "title": "Cronograma de {{name}}",
@@ -2154,6 +2189,7 @@
     "subtitle": "Llévate todo lo que cargaste en Commit, o restáuralo desde un respaldo.",
     "jsonNotice": "Solo el formato JSON se puede volver a importar. Si quizás vuelves a Commit, guarda tu archivo JSON como respaldo: Excel y PDF son para leer, no para restaurar.",
     "export": {
+      "noAttachments": "Los comprobantes adjuntos no se incluyen: descárgalos desde cada movimiento o deuda.",
       "title": "Exportar",
       "formats": "Formatos",
       "all": "Todos",

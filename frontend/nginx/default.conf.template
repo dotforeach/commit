@@ -39,6 +39,8 @@ server {
   }
 
   location /api/ {
+    # Comprobantes (5 MB cifrados) y fotos de facturas (8 MB); sin esto nginx corta en 1 MB
+    client_max_body_size 9m;
     proxy_pass ${BACKEND_UPSTREAM};
     proxy_http_version 1.1;
     # Host del backend (en Container Apps el enrutamiento interno depende de él)

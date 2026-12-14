@@ -187,6 +187,15 @@ Reglas de la importación:
 - Los archivos exportados contienen los datos **sin cifrar**: la app lo advierte.
 
 
+## Comprobantes adjuntos
+
+PDF o imágenes (hasta 5 MB) de un movimiento o de una deuda. El navegador cifra el nombre y el contenido con la clave del hogar (mismo formato del payload; el dato asociado ata cada archivo a su fila). El servidor guarda bytes opacos y solo ve el tamaño y a qué registro pertenece.
+
+- El tipo se decide por el contenido del archivo y, al abrirlo, solo se usa uno de la lista permitida: nunca HTML ni SVG.
+- Borrar el movimiento o la deuda borra sus archivos de la base (trigger).
+- Límites: 10 por registro y 200 MB por hogar.
+- No se incluyen en la exportación de datos.
+
 ## Mensajes entre miembros
 
 - **Chat del hogar**: cada mensaje se cifra con la clave del hogar (XChaCha20-Poly1305), con el dato asociado `messages` + ID del mensaje + hogar + versión de clave. Quien sale del hogar deja de leer lo nuevo cuando se rota la clave, y el servidor deja de entregarle mensajes en cuanto deja de ser miembro activo.

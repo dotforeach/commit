@@ -18,6 +18,8 @@ import { HouseholdContextService } from '../../core/households/household-context
 import { formatMoney } from '../../core/money/decimal';
 import { confirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { AccountsService } from '../accounts/accounts.service';
+import { AttachmentsDialog } from '../attachments/attachments-dialog';
+import { AttachmentsService } from '../attachments/attachments.service';
 import { CategoriesService } from '../categories/categories.service';
 import { totalsByCurrency } from './ledger';
 import { RecurringService } from '../recurring/recurring.service';
@@ -66,6 +68,7 @@ export class TransactionsPage implements OnInit {
   private readonly recurring = inject(RecurringService);
   private readonly installments = inject(InstallmentsService);
   private readonly debts = inject(DebtsService);
+  readonly attachments = inject(AttachmentsService);
 
   readonly month = signal(monthOf(todayIso()));
   readonly accountFilter = signal<string>('');
@@ -104,6 +107,8 @@ export class TransactionsPage implements OnInit {
     try {
       await Promise.all([this.accounts.load(), this.categories.ensureLoaded(), this.transactions.ensureLoaded(), this.installments.ensureLoaded()]);
       await this.recurring.processDue();
+      // Si fallan (p. ej. sin conexión), la lista de movimientos igual sirve.
+      await this.attachments.load().catch(() => undefined);
     } catch {
       this.loadError.set(true);
     } finally {
@@ -149,16 +154,32 @@ export class TransactionsPage implements OnInit {
     this.dialog.open(TransactionDialog, { autoFocus: 'first-tabbable', injector: this.injector });
   }
 
+  /** En una transferencia, los comprobantes cuelgan de la salida. */
+  private main(entry: LedgerEntry) {
+    return entry.kind === 'single' ? entry.tx : entry.out;
+  }
+
+  attachmentCount(entry: LedgerEntry) {
+    return this.attachments.of(this.main(entry).id).length;
+  }
+
+  openAttachments(entry: LedgerEntry) {
+    const tx = this.main(entry);
+    this.dialog.open(AttachmentsDialog, { data: { owner: { transactionId: tx.id }, title: tx.description }, injector: this.injector, maxHeight: '90vh' });
+  }
+
   edit(entry: LedgerEntry) {
     this.dialog.open(TransactionDialog, { data: entry, autoFocus: 'first-tabbable', injector: this.injector });
   }
 
   async remove(entry: LedgerEntry) {
     const t = (key: string, params?: object) => this.transloco.translate(`transactions.deleteDialog.${key}`, params);
-    const tx = entry.kind === 'single' ? entry.tx : entry.out;
+    const tx = this.main(entry);
+    const files = this.attachmentCount(entry);
+    const message = t(entry.kind === 'transfer' ? 'messageTransfer' : 'message', { description: tx.description });
     const ok = await confirmDialog(this.dialog, {
       title: t('title'),
-      message: t(entry.kind === 'transfer' ? 'messageTransfer' : 'message', { description: tx.description }),
+      message: files ? `${message} ${t('attachments', { n: files })}` : message,
       confirm: t('confirm'),
       cancel: t('cancel'),
       destructive: true,

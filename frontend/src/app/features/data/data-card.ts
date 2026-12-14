@@ -61,6 +61,7 @@ import { buildReport } from './report';
             </button>
           </div>
           <p class="meta">{{ t('export.privacy') }}</p>
+          <p class="meta">{{ t('export.noAttachments') }}</p>
 
           <h3>{{ t('import.title') }}</h3>
           @if (!hh.canWrite()) {
