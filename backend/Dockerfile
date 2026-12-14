@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # ── Base ───────────────────────────────────────────────────────
-FROM node:24-alpine AS base
-RUN npm install -g pnpm@12.23.0
+FROM node:26-alpine AS base
+RUN npm install -g --allow-scripts=pnpm pnpm@12.29.0
 WORKDIR /app
 
 # ── Dependencias (todas, para dev y build) ─────────────────────
@@ -36,7 +36,7 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --prod
 
 # ── Producción ─────────────────────────────────────────────────
-FROM node:24-alpine AS prod
+FROM node:26-alpine AS prod
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
