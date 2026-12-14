@@ -186,7 +186,8 @@
     "logout": "Cerrar sesión",
     "errors": {
       "wrongPassphrase": "Clave de descifrado incorrecta.",
-      "generic": "No pudimos desbloquear tus datos. Prueba de nuevo."
+      "generic": "No pudimos desbloquear tus datos. Prueba de nuevo.",
+      "unreachable": "No pudimos conectar con el servidor para comprobar tu clave. Espera un momento y prueba de nuevo."
     },
     "forgot": "¿Olvidaste tu clave de descifrado?",
     "autoLocked": "Bloqueamos tus datos después de {{n}} minutos sin actividad.",
