@@ -21,9 +21,15 @@ export interface PaymentPayload {
   principalPart: string | null;
   interestPart: string | null;
   feesPart: string | null;
+  // Desglose opcional de préstamos (FECI, seguros…). Ausente en pagos viejos.
+  feciPart?: string | null;
+  insurancePart?: string | null;
+  deferredPart?: string | null;
+  lateFeePart?: string | null;
 }
 
 export interface DebtPayment extends PaymentPayload {
+  revision: string;
   id: string;
   transactionId: string | null;
   date: string;
@@ -54,15 +60,16 @@ export type DebtDraft = Omit<Debt, 'id' | 'revision' | 'payments'>;
 export interface DebtDto extends Omit<Debt, keyof DebtPayload | 'payments'> {
   payload: string;
   keyVersion: number;
-  payments: { id: string; transactionId: string | null; date: string; payload: string; keyVersion: number }[];
+  payments: { id: string; transactionId: string | null; date: string; payload: string; keyVersion: number; revision: string }[];
 }
 
-export interface PaymentDraft {
+/** Lo que se puede corregir de un pago ya registrado. */
+export type BreakdownDraft = Pick<PaymentPayload, 'principalPart' | 'interestPart' | 'feciPart' | 'insurancePart' | 'deferredPart' | 'lateFeePart'>;
+
+export interface PaymentDraft extends BreakdownDraft {
   date: string;
   accountId: string;
   categoryId: string | null;
   amount: string;
-  principalPart: string | null;
-  interestPart: string | null;
   description: string;
 }

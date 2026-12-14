@@ -748,7 +748,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["DebtsController_updatePayment"];
         post?: never;
         delete: operations["DebtsController_removePayment"];
         options?: never;
@@ -3331,6 +3331,36 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DebtsController_updatePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: string;
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    /** Format: base64 */
+                    payload: string;
+                    keyVersion: number;
+                };
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

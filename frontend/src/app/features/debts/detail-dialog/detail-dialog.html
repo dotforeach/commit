@@ -1,0 +1,68 @@
+<ng-container *transloco="let t; prefix: 'debts'">
+  <h2 mat-dialog-title>{{ debt().name }}</h2>
+  <mat-dialog-content>
+    <dl class="facts">
+      <dt>{{ t('fields.status') }}</dt><dd>{{ t('statuses.' + debt().status) }}</dd>
+      <dt>{{ t('fields.kind') }}</dt><dd>{{ t('kinds.' + debt().kind) }}</dd>
+      @if (debt().lender; as lender) {
+        <dt>{{ t('fields.lender') }}</dt><dd>{{ lender }}</dd>
+      }
+      <dt>{{ t('fields.originalAmount') }}</dt><dd>{{ money(debt().originalAmount) }}</dd>
+      <dt>{{ t('detail.balance') }}</dt><dd data-testid="detail-balance">{{ money(balance()) }}</dd>
+      @if (rate(); as r) {
+        <dt>{{ t('fields.annualRate') }}</dt><dd>{{ r }} · {{ t('rateTypes.' + debt().rateType) }}</dd>
+      }
+      @if (debt().termMonths; as term) {
+        <dt>{{ t('fields.termMonths') }}</dt><dd>{{ term }} · {{ t('systems.' + debt().amortization) }}</dd>
+      }
+      <dt>{{ t('fields.startDate') }}</dt><dd>{{ debt().startDate | date: 'd/M/y' : 'UTC' }}</dd>
+      @if (debt().paymentDay; as day) {
+        <dt>{{ t('fields.paymentDay') }}</dt><dd>{{ day }}</dd>
+      }
+      @if (debt().minimumPayment; as minimum) {
+        <dt>{{ t('fields.minimumPayment') }}</dt><dd>{{ money(minimum) }}</dd>
+      }
+    </dl>
+
+    @if (debt().termMonths) {
+      <button mat-button type="button" (click)="schedule()">{{ t('viewSchedule') }}</button>
+    }
+
+    @if (payments().length === 0) {
+      <p class="meta">{{ t('detail.noPayments') }}</p>
+    } @else {
+      <h3>{{ t('detail.totals') }}</h3>
+      <dl class="facts" data-testid="detail-totals">
+        @for (row of totals(); track row.concept) {
+          <dt>{{ t('breakdown.' + row.concept) }}</dt><dd>{{ money(row.amount) }}</dd>
+        }
+      </dl>
+
+      <h3>{{ t('detail.payments') }}</h3>
+      <ul class="payments">
+        @for (row of payments(); track row.payment.id) {
+          <li data-testid="detail-payment">
+            <div class="payment-head">
+              <span>
+                {{ row.payment.date | date: 'd/M/y' : 'UTC' }}
+                @if (row.account) {
+                  · {{ row.account }}
+                }
+              </span>
+              <strong>{{ money(row.payment.amount) }}</strong>
+            </div>
+            <dl class="facts meta">
+              @for (part of row.parts; track part.concept) {
+                <dt>{{ t('breakdown.' + part.concept) }}</dt><dd>{{ money(part.amount) }}</dd>
+              }
+            </dl>
+            @if (household.canWrite()) {
+              <button mat-button type="button" (click)="editBreakdown(row.payment)">{{ t('detail.editBreakdown') }}</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end"><button mat-button mat-dialog-close>{{ t('schedule.close') }}</button></mat-dialog-actions>
+</ng-container>

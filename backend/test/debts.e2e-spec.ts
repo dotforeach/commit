@@ -102,6 +102,27 @@ describe('Deudas y cuotas (e2e)', () => {
     expect((await request(server).get(`${hh}/transactions`).set(auth)).body.items).toEqual([]);
   });
 
+  it('corregir el desglose de un pago: cambia solo el payload y exige la revisión actual', async () => {
+    const { server, auth, hh, bank } = await setup();
+    const d = debt();
+    await request(server).post(`${hh}/debts`).set(auth).send(d).expect(201);
+    const paymentId = randomUUID();
+    const txId = randomUUID();
+    const paid = await request(server)
+      .post(`${hh}/debts/${d.id}/payments`)
+      .set(auth)
+      .send({ id: paymentId, date: '2026-10-10', payload: payload(), keyVersion: 1, transaction: { id: txId, accountId: bank, categoryId: null, payload: payload(), keyVersion: 1 } })
+      .expect(201);
+
+    const url = `${hh}/debts/${d.id}/payments/${paymentId}`;
+    const body = { expectedRevision: paid.body.payments[0].revision, payload: payload(), keyVersion: 1 };
+    const updated = await request(server).put(url).set(auth).send(body).expect(200);
+    expect(updated.body.payments).toEqual([expect.objectContaining({ id: paymentId, transactionId: txId, date: '2026-10-10', payload: body.payload })]);
+
+    await request(server).put(url).set(auth).send(body).expect(409);
+    await request(server).put(`${hh}/debts/${d.id}/payments/${randomUUID()}`).set(auth).send(body).expect(404);
+  });
+
   it('pago: la cuenta tiene que estar en la moneda de la deuda', async () => {
     const { server, auth, hh, bank } = await setup();
     const d = debt({ currency: 'USD' });

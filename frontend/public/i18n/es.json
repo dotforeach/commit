@@ -719,6 +719,7 @@
     "delete": "Eliminar",
     "pay": "Registrar pago",
     "viewSchedule": "Ver cronograma",
+    "viewDetail": "Ver detalle",
     "undoPayment": "Deshacer el último pago",
     "actions": "Acciones de {{name}}",
     "rate": "Tasa {{rate}}",
@@ -797,11 +798,31 @@
       "date": "Fecha",
       "account": "Pagado desde",
       "interest": "Interés incluido",
+      "editTitle": "Desglose de un pago de {{name}}",
+      "editing": "Monto pagado: {{amount}}. El monto, la fecha y la cuenta no cambian.",
+      "addExtras": "Agregar FECI, seguros u otros cargos",
+      "extrasHint": "Opcional: cópialos de tu comprobante. Lo que sobra va a capital.",
       "interestHint": "Sugerido según tu saldo y la tasa.",
       "principal": "Capital: {{amount}}",
       "save": "Registrar pago",
       "description": "Cuota {{name}}",
       "noAccounts": "No tienes cuentas en {{currency}} para pagar esta deuda."
+    },
+    "breakdown": {
+      "principalPart": "Capital",
+      "interestPart": "Interés",
+      "feciPart": "FECI",
+      "insurancePart": "Seguros",
+      "deferredPart": "Monto postergado",
+      "lateFeePart": "Recargo por atraso",
+      "feesPart": "Comisiones"
+    },
+    "detail": {
+      "balance": "Saldo",
+      "totals": "En qué se fue lo pagado",
+      "payments": "Pagos",
+      "noPayments": "Esta deuda no tiene pagos registrados.",
+      "editBreakdown": "Editar desglose"
     },
     "schedule": {
       "title": "Cronograma de {{name}}",
@@ -846,7 +867,7 @@
     },
     "errors": {
       "decimal": "Monto inválido. Ej.: 1.234,56",
-      "split": "El interés no puede ser negativo ni mayor que el pago.",
+      "split": "Los cargos no pueden ser negativos ni sumar más que el pago.",
       "conflict": "La deuda cambió en otro dispositivo. Cierra y vuelve a abrirla.",
       "load": "No pudimos cargar tus deudas.",
       "generic": "No pudimos guardar los cambios. Prueba de nuevo."

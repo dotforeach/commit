@@ -158,3 +158,46 @@ test('deudas críticas: impuestos se guardan marcados y con insignia', async ({ 
   await page.getByRole('menuitem', { name: 'Editar' }).click();
   await expect(page.getByRole('dialog').getByTestId('debt-critical').getByRole('checkbox')).toBeChecked();
 });
+
+test('deudas: desglose con FECI y seguros, y detalle de una deuda saldada', async ({ page }) => {
+  await registerViaUi(page, {
+    name: 'Fela Feci',
+    email: `e2e-debts-feci-${Date.now()}@example.com`,
+    password: 'contraseña-de-ingreso-1',
+    passphrase: 'clave de descifrado del desglose',
+  });
+  await page.getByRole('link', { name: 'Cuentas' }).click();
+  await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '1,000' });
+  await page.getByRole('link', { name: 'Deudas' }).click();
+  await newDebt(page, { name: 'Auto', amount: '226.45', kind: 'Prendario (auto)' });
+
+  const loan = page.locator('li[data-debt="Auto"]');
+  await loan.getByRole('button', { name: 'Registrar pago' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Monto pagado').fill('255.71');
+  await dialog.getByLabel('Interés incluido').fill('22.44');
+  await dialog.getByRole('button', { name: 'Agregar FECI, seguros u otros cargos' }).click();
+  await dialog.getByLabel('FECI').fill('1.36');
+  await dialog.getByLabel('Seguros', { exact: true }).fill('5.46');
+  await expect(dialog.getByTestId('principal')).toHaveText('Capital: 226.45');
+  await dialog.getByRole('button', { name: 'Registrar pago' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Saldada: sigue mostrando todo
+  await expect(loan).toContainText('Saldada');
+  await loan.getByRole('button', { name: 'Ver detalle' }).click();
+  const totals = page.getByTestId('detail-totals');
+  await expect(totals).toContainText('$226.45');
+  await expect(totals).toContainText('$22.44');
+  await expect(totals).toContainText('$1.36');
+  await expect(totals).toContainText('$5.46');
+  await expect(page.getByTestId('detail-payment')).toContainText('Banco');
+
+  // Corregir el desglose reabre la deuda si vuelve a quedar saldo
+  await page.getByRole('button', { name: 'Editar desglose' }).click();
+  const edit = page.getByRole('dialog').last();
+  await edit.getByLabel('Recargo por atraso').fill('10');
+  await edit.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByTestId('detail-balance')).toHaveText('$10.00');
+  await expect(totals).toContainText('Recargo por atraso');
+});
