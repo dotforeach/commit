@@ -151,6 +151,7 @@ model Household {
   recurringRules    RecurringRule[]
   budgets           Budget[]
   debts             Debt[]
+  attachments       Attachment[]
   installmentPlans  InstallmentPlan[]
   savingsGoals      SavingsGoal[]
   assets            Asset[]
@@ -547,6 +548,7 @@ model Transaction {
   createdBy        User                   @relation("TransactionCreator", fields: [createdById], references: [id])
   splits           TransactionSplit[]
   debtPayment      DebtPayment?
+  attachments      Attachment[]
   installmentPlan  InstallmentPlan?
   goalContribution GoalContribution?
   investmentTrade  InvestmentTransaction?
@@ -730,7 +732,8 @@ model Debt {
 
   household Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
   account   Account?      @relation(fields: [accountId], references: [id], onDelete: SetNull)
-  payments  DebtPayment[]
+  payments    DebtPayment[]
+  attachments Attachment[]
 
   @@index([householdId, revision])
   @@map("debts")
@@ -1273,4 +1276,27 @@ model ConversationRead {
 
   @@id([userId, householdId, conversation])
   @@map("conversation_reads")
+}
+
+/// Comprobante (PDF o imagen) de un movimiento o de una deuda. Todo cifrado en el navegador:
+/// payload: { name, mime, size }; content: el archivo. Al borrar su dueño se borra de verdad (trigger).
+model Attachment {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  householdId   String   @db.Uuid
+  transactionId String?  @db.Uuid
+  debtId        String?  @db.Uuid
+  payload       Bytes
+  content       Bytes
+  size          Int
+  keyVersion    Int
+  createdAt     DateTime @default(now()) @db.Timestamptz
+
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  debt        Debt?        @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@index([transactionId])
+  @@index([debtId])
+  @@map("attachments")
 }

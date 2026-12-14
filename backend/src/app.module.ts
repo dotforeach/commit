@@ -15,6 +15,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BudgetsModule } from './budgets/budgets.module.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
 import { DebtsModule } from './debts/debts.module.js';
 import { DepositsModule } from './deposits/deposits.js';
 import { GoalsModule } from './goals/goals.js';
@@ -63,6 +64,7 @@ import { RedisModule } from './redis/redis.module.js';
     RecurringModule,
     BudgetsModule,
     DebtsModule,
+    AttachmentsModule,
     InstallmentsModule,
     GoalsModule,
     DepositsModule,

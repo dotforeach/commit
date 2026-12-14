@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # ── Base ───────────────────────────────────────────────────────
-FROM node:24-alpine AS base
-RUN npm install -g pnpm@12.23.0
+FROM node:26-alpine AS base
+RUN npm install -g --allow-scripts=pnpm pnpm@12.29.0
 WORKDIR /app
 
 # ── Dependencias ───────────────────────────────────────────────

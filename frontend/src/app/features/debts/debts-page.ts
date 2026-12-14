@@ -20,6 +20,7 @@ import { HouseholdContextService } from '../../core/households/household-context
 import { formatMoney, parseDecimalInput, ratioOf, subDecimals } from '../../core/money/decimal';
 import { confirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { AccountsService } from '../accounts/accounts.service';
+import { AttachmentsService } from '../attachments/attachments.service';
 import { statementMonthOf, shiftMonth } from '../cards/card-cycle';
 import { estimateStatement, upcomingInstallments } from '../cards/card-statement';
 import { InstallmentsService } from '../cards/installments.service';
@@ -67,6 +68,7 @@ export class DebtsPage implements OnInit {
   readonly debts = inject(DebtsService);
   readonly household = inject(HouseholdContextService);
   private readonly accounts = inject(AccountsService);
+  private readonly attachments = inject(AttachmentsService);
   private readonly categories = inject(CategoriesService);
   private readonly transactions = inject(TransactionsService);
   private readonly installments = inject(InstallmentsService);
@@ -160,6 +162,7 @@ export class DebtsPage implements OnInit {
         this.installments.ensureLoaded(),
         this.rates.ensureLoaded(),
       ]);
+      await this.attachments.load().catch(() => undefined);
     } catch {
       this.loadError.set(true);
     } finally {
@@ -227,12 +230,19 @@ export class DebtsPage implements OnInit {
   async undoLastPayment(d: Debt) {
     const last = d.payments.at(-1);
     if (!last) return;
+    const files = last.transactionId ? this.attachments.of(last.transactionId).length : 0;
+    if (files) {
+      const t = (k: string, p?: object) => this.transloco.translate(`debts.undoDialog.${k}`, p);
+      if (!(await confirmDialog(this.dialog, { title: t('title'), message: t('message', { n: files }), confirm: t('confirm'), cancel: t('cancel'), destructive: true }))) return;
+    }
     await this.run(() => this.debts.removePayment(d, last.id), 'debts.paymentRemoved');
   }
 
   async remove(d: Debt) {
     const t = (k: string, p?: object) => this.transloco.translate(`debts.deleteDialog.${k}`, p);
-    if (!(await confirmDialog(this.dialog, { title: t('title'), message: t('message', { name: d.name }), confirm: t('confirm'), cancel: t('cancel'), destructive: true }))) return;
+    const files = this.attachments.of(d.id).length;
+    const message = files ? `${t('message', { name: d.name })} ${t('documents', { n: files })}` : t('message', { name: d.name });
+    if (!(await confirmDialog(this.dialog, { title: t('title'), message, confirm: t('confirm'), cancel: t('cancel'), destructive: true }))) return;
     await this.run(() => this.debts.remove(d), 'debts.deleted');
   }
 

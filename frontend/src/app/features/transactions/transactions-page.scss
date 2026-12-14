@@ -117,3 +117,8 @@
   color: var(--mat-sys-on-secondary-container);
   vertical-align: middle;
 }
+
+.clip-count {
+  min-width: 0;
+  padding: 0 8px;
+}

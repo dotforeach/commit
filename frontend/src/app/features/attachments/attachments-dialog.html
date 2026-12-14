@@ -1,0 +1,52 @@
+<ng-container *transloco="let t; prefix: 'attachments'">
+  <h2 mat-dialog-title>{{ t('title', { name: data.title }) }}</h2>
+  <mat-dialog-content>
+    @if (busy()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @if (items().length === 0 && !busy()) {
+      <p class="meta">{{ t('empty') }}</p>
+    }
+    <ul>
+      @for (a of items(); track a.id) {
+        <li>
+          <button mat-button type="button" class="file" (click)="show(a)" [disabled]="busy()">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">attach_file</mat-icon>{{ a.name }}
+          </button>
+          <span class="meta">{{ kilobytes(a.size) }}</span>
+          @if (household.canWrite()) {
+            <button mat-icon-button type="button" (click)="remove(a)" [disabled]="busy()" [attr.aria-label]="t('remove', { name: a.name })">
+              <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (preview(); as p) {
+      <div class="preview" data-testid="attachment-preview">
+        @if (p.image) {
+          <img [src]="p.url" [alt]="p.name" />
+        }
+        <div>
+          <a mat-button [href]="p.url" target="_blank" rel="noopener">{{ t('open') }}</a>
+          <a mat-button [href]="p.url" [download]="p.name">{{ t('download') }}</a>
+        </div>
+      </div>
+    }
+
+    @for (e of errors(); track $index) {
+      <p class="error" role="alert">{{ t('errors.' + e.key, { name: e.name }) }}</p>
+    }
+    @if (household.canWrite()) {
+      <p class="meta">{{ t('hint') }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    @if (household.canWrite()) {
+      <input #input type="file" multiple hidden [accept]="accept" (change)="add(input)" data-testid="attachment-input" />
+      <button mat-stroked-button type="button" (click)="input.click()" [disabled]="busy()">{{ t('add') }}</button>
+    }
+    <button mat-flat-button mat-dialog-close>{{ t('close') }}</button>
+  </mat-dialog-actions>
+</ng-container>

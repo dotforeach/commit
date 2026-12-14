@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { decryptPayload, encryptPayload, payloadAad } from '../crypto/aead';
+import { aeadDecrypt, aeadEncrypt, decryptPayload, encryptPayload, payloadAad } from '../crypto/aead';
 import { KeyVaultService } from '../crypto/key-vault.service';
 import { fromBase64, toBase64 } from '../crypto/sodium';
 import { SessionService } from '../session/session.service';
@@ -43,6 +43,17 @@ export class HouseholdContextService {
     const key = this.vault.householdKey(h.id, keyVersion);
     const blob = await encryptPayload(data, key, payloadAad(table, id, h.id, keyVersion));
     return { payload: await toBase64(blob), keyVersion };
+  }
+
+  /** Como `seal`, para archivos: bytes en lugar de JSON. */
+  sealBytes(table: string, id: string, data: Uint8Array, keyVersion: number): Promise<Uint8Array> {
+    const h = this.requireHousehold();
+    return aeadEncrypt(data, this.vault.householdKey(h.id, keyVersion), payloadAad(table, id, h.id, keyVersion));
+  }
+
+  openBytes(table: string, id: string, blob: Uint8Array, keyVersion: number): Promise<Uint8Array> {
+    const h = this.requireHousehold();
+    return aeadDecrypt(blob, this.vault.householdKey(h.id, keyVersion), payloadAad(table, id, h.id, keyVersion));
   }
 
   async open<T>(table: string, id: string, payload: string, keyVersion: number): Promise<T> {

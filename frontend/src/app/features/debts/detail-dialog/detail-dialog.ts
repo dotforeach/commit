@@ -7,6 +7,8 @@ import { CurrenciesService } from '../../../core/currencies/currencies.service';
 import { HouseholdContextService } from '../../../core/households/household-context.service';
 import { formatMoney } from '../../../core/money/decimal';
 import { AccountsService } from '../../accounts/accounts.service';
+import { AttachmentsDialog } from '../../attachments/attachments-dialog';
+import { AttachmentsService, type AttachmentOwner } from '../../attachments/attachments.service';
 import { TransactionsService } from '../../transactions/transactions.service';
 import type { Debt, DebtPayment } from '../debt.model';
 import { DebtsService } from '../debts.service';
@@ -28,6 +30,7 @@ export class DebtDetailDialog {
   private readonly currencies = inject(CurrenciesService);
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
+  readonly attachments = inject(AttachmentsService);
   readonly household = inject(HouseholdContextService);
   private readonly initial = inject<Debt>(MAT_DIALOG_DATA);
 
@@ -43,6 +46,19 @@ export class DebtDetailDialog {
     const rate = this.debt().annualRate;
     return rate ? `${Math.round(Number(rate) * 10000) / 100}%` : null;
   });
+
+  constructor() {
+    void this.attachments.load().catch(() => undefined);
+  }
+
+  openAttachments(owner: AttachmentOwner, title: string) {
+    this.dialog.open(AttachmentsDialog, { data: { owner, title }, injector: this.injector, maxHeight: '90vh' });
+  }
+
+  openReceipts(transactionId: string, payment: DebtPayment) {
+    const [year, month, day] = payment.date.split('-').map(Number);
+    this.openAttachments({ transactionId }, `${this.debt().name} · ${day}/${month}/${year}`);
+  }
 
   money(amount: string) {
     return formatMoney(amount, this.currencies.get(this.debt().currency));

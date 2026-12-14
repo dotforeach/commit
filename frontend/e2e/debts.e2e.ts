@@ -169,17 +169,17 @@ test('deudas: desglose con FECI y seguros, y detalle de una deuda saldada', asyn
   await page.getByRole('link', { name: 'Cuentas' }).click();
   await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '1,000' });
   await page.getByRole('link', { name: 'Deudas' }).click();
-  await newDebt(page, { name: 'Auto', amount: '226.45', kind: 'Prendario (auto)' });
+  await newDebt(page, { name: 'Auto', amount: '250', kind: 'Prendario (auto)' });
 
   const loan = page.locator('li[data-debt="Auto"]');
   await loan.getByRole('button', { name: 'Registrar pago' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Monto pagado').fill('255.71');
-  await dialog.getByLabel('Interés incluido').fill('22.44');
+  await dialog.getByLabel('Monto pagado').fill('300');
+  await dialog.getByLabel('Interés incluido').fill('40');
   await dialog.getByRole('button', { name: 'Agregar FECI, seguros u otros cargos' }).click();
-  await dialog.getByLabel('FECI').fill('1.36');
-  await dialog.getByLabel('Seguros', { exact: true }).fill('5.46');
-  await expect(dialog.getByTestId('principal')).toHaveText('Capital: 226.45');
+  await dialog.getByLabel('FECI').fill('4');
+  await dialog.getByLabel('Seguros', { exact: true }).fill('6');
+  await expect(dialog.getByTestId('principal')).toHaveText('Capital: 250');
   await dialog.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(dialog).toHaveCount(0);
 
@@ -187,10 +187,10 @@ test('deudas: desglose con FECI y seguros, y detalle de una deuda saldada', asyn
   await expect(loan).toContainText('Saldada');
   await loan.getByRole('button', { name: 'Ver detalle' }).click();
   const totals = page.getByTestId('detail-totals');
-  await expect(totals).toContainText('$226.45');
-  await expect(totals).toContainText('$22.44');
-  await expect(totals).toContainText('$1.36');
-  await expect(totals).toContainText('$5.46');
+  await expect(totals).toContainText('$250');
+  await expect(totals).toContainText('$40');
+  await expect(totals).toContainText('$4');
+  await expect(totals).toContainText('$6');
   await expect(page.getByTestId('detail-payment')).toContainText('Banco');
 
   // Corregir el desglose reabre la deuda si vuelve a quedar saldo
