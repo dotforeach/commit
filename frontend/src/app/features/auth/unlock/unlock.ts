@@ -1,6 +1,6 @@
 import { DecryptText, RevealGate } from '../../../shared/decrypt-text/decrypt-text';
 import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -15,9 +15,15 @@ import { takeReturnUrl } from '../../../core/auth/guards';
 import { AutoLockService } from '../../../core/crypto/auto-lock.service';
 import { KeyVaultService, WrongPassphraseError } from '../../../core/crypto/key-vault.service';
 import { PqMigrationService } from '../../../core/crypto/pq-migration.service';
+import { BackendWake } from '../../../core/net/wake-retry.interceptor';
 import { SessionService } from '../../../core/session/session.service';
 
+/** Sin respuesta tras esto, se avisa que el servidor está despertando. */
+const SLOW_MS = 2500;
+
 @Component({
+  // Al volver a una pestaña que quedó dormida, el servidor también se durmió: despertarlo ya.
+  host: { '(document:visibilitychange)': 'onVisibility()' },
   selector: 'app-unlock',
   imports: [PasswordToggle, DecryptText, 
     ReactiveFormsModule,
@@ -40,6 +46,12 @@ export class Unlock {
   private readonly router = inject(Router);
   private readonly pq = inject(PqMigrationService);
   readonly autoLock = inject(AutoLockService);
+  private readonly wake = inject(BackendWake);
+
+  /** El proxy responde 502/503 mientras arranca, o el pedido queda en espera sin responder. */
+  private readonly slow = signal(false);
+  readonly waking = computed(() => this.wake.waking() || this.slow());
+  private contacting: Promise<boolean> | null = null;
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -48,13 +60,50 @@ export class Unlock {
   readonly gate = new RevealGate();
   readonly form = inject(FormBuilder).nonNullable.group({ passphrase: ['', Validators.required] });
 
+  constructor() {
+    void this.contactServer();
+  }
+
+  onVisibility() {
+    if (document.visibilityState === 'visible' && !this.busy()) void this.contactServer();
+  }
+
+  /**
+   * Trae el perfil vigente (con las claves cifradas), despertando al servidor si hace falta.
+   * `false` si no respondió. Sin conexión vale la copia guardada en el dispositivo.
+   */
+  private contactServer(): Promise<boolean> {
+    this.contacting ??= (async () => {
+      const timer = setTimeout(() => this.slow.set(true), SLOW_MS);
+      try {
+        await this.session.load();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(timer);
+        this.slow.set(false);
+        this.contacting = null;
+      }
+    })();
+    return this.contacting;
+  }
+
   async submit() {
     if (this.form.invalid || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.phase.set('working');
+    let reached = false;
     try {
-      const me = this.session.me() ?? (await this.session.load());
+      // Antes de comparar la clave: con datos viejos (la pestaña durmió horas) podría dar por
+      // incorrecta una clave que en otro dispositivo ya se cambió.
+      reached = await this.contactServer();
+      const me = this.session.me();
+      if (!me) {
+        this.error.set('errors.unreachable');
+        return;
+      }
+      this.phase.set('working');
       await this.vault.unlockWithPassphrase(me, this.form.controls.passphrase.value);
       this.form.reset();
       // Migración poscuántica (publicar la clave X-Wing y volver a envolver mis claves de hogar)
@@ -65,7 +114,9 @@ export class Unlock {
       await this.router.navigateByUrl(takeReturnUrl() ?? '/inicio');
     } catch (e) {
       this.phase.set(null);
-      this.error.set(e instanceof WrongPassphraseError ? 'errors.wrongPassphrase' : 'errors.generic');
+      // Sin haber podido consultar al servidor no se afirma que la clave esté mal.
+      const wrong = reached ? 'errors.wrongPassphrase' : 'errors.unreachable';
+      this.error.set(e instanceof WrongPassphraseError ? wrong : 'errors.generic');
     } finally {
       this.busy.set(false);
     }

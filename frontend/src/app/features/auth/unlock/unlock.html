@@ -16,6 +16,14 @@
           <app-password-toggle matSuffix [for]="pw2" />
           <mat-hint>{{ t('hint') }}</mat-hint>
         </mat-form-field>
+        @if (waking()) {
+          <ng-container *transloco="let boot; prefix: 'boot'">
+            <p class="callout" role="status" data-testid="unlock-waking">
+              <mat-spinner diameter="18" />
+              <strong>{{ boot('waking') }}</strong> {{ boot('wakingHint') }}
+            </p>
+          </ng-container>
+        }
         @if (phase(); as p) {
           <app-decrypt-text [text]="t(p === 'done' ? 'decrypted' : 'unlocking')" [done]="p === 'done'" (revealed)="p === 'done' && gate.fire()" />
         }
