@@ -6,8 +6,8 @@ import { createAccount, registerViaUi } from './helpers';
  * nombre como texto ("account_balance_wallet") y el elemento queda mucho más ancho que un ícono.
  */
 async function expectIconsRendered(page: Page, where: string) {
-  await page.evaluate(() => document.fonts.ready);
-  const bad = await page.evaluate(() =>
+  // Se reintenta: hasta que la fuente termina de cargar, el nombre se ve como texto un instante.
+  const textual = () => page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('.material-symbols-outlined')]
       .filter((el) => el.offsetParent !== null && el.textContent!.trim() !== '')
       .map((el) => {
@@ -18,7 +18,7 @@ async function expectIconsRendered(page: Page, where: string) {
       })
       .filter((i) => i.width > i.size * 1.5),
   );
-  expect(bad, `íconos que se ven como texto en ${where}`).toEqual([]);
+  await expect.poll(textual, { message: `íconos que se ven como texto en ${where}` }).toEqual([]);
 }
 
 test('íconos: la fuente recortada dibuja todos los íconos de la app', async ({ page }) => {

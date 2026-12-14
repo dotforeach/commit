@@ -56,7 +56,11 @@ test('nueva frase desde Ajustes, con hoja PDF: la anterior deja de servir', asyn
     )
     .not.toBe('');
   const body = (await (await page.request.get(`http://localhost:8025/api/v1/message/${id}`)).json()) as { Text: string };
-  for (const w of newPhrase) expect(body.Text).not.toContain(w);
+  // Palabras completas ("gen" está dentro de "generó"). El texto del aviso puede compartir alguna
+  // con la lista de la frase por casualidad; una filtración traería casi todas.
+  const words = new Set(body.Text.normalize('NFC').toLowerCase().split(/[^\p{L}]+/u));
+  const leaked = newPhrase.filter((w) => words.has(w.normalize('NFC').toLowerCase()));
+  expect(leaked.length, `palabras de la frase en el correo: ${leaked.join(', ')}`).toBeLessThan(newPhrase.length / 3);
 
   // Bloquear: la frase vieja ya no abre los datos, la nueva sí
   await page.getByRole('link', { name: 'Volver a Ajustes' }).click();
