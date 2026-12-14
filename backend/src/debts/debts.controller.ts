@@ -6,9 +6,11 @@ import {
   createDebtSchema,
   createPaymentSchema,
   updateDebtSchema,
+  updatePaymentSchema,
   type CreateDebtInput,
   type CreatePaymentInput,
   type UpdateDebtInput,
+  type UpdatePaymentInput,
 } from './debts.schemas.js';
 import { DebtsService } from './debts.service.js';
 
@@ -57,6 +59,17 @@ export class DebtsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.debts.addPayment(householdId, userId, id, body);
+  }
+
+  @Put(':id/payments/:paymentId')
+  updatePayment(
+    @Param('householdId', uuid) householdId: string,
+    @Param('id', uuid) id: string,
+    @Param('paymentId', uuid) paymentId: string,
+    @Body({ schema: updatePaymentSchema }) body: UpdatePaymentInput,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.debts.updatePayment(householdId, userId, id, paymentId, body);
   }
 
   @Delete(':id/payments/:paymentId')

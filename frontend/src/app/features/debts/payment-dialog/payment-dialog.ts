@@ -9,18 +9,22 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { toIsoDate } from '../../../core/dates/dates';
-import { compareDecimals, parseDecimalInput, subDecimals, toInputValue } from '../../../core/money/decimal';
+import { compareDecimals, parseDecimalInput, toInputValue } from '../../../core/money/decimal';
 import { AccountsService } from '../../accounts/accounts.service';
 import { CategoriesService } from '../../categories/categories.service';
 import { amortizationSchedule, suggestSplit, toMoney } from '../debt-math';
-import type { Debt } from '../debt.model';
+import type { BreakdownDraft, Debt, DebtPayment } from '../debt.model';
 import { DebtsService } from '../debts.service';
+import { CHARGE_FIELDS, LOAN_KINDS, principalOf, type ChargeField } from '../payment-breakdown';
 
 const positive = (c: AbstractControl<string>): ValidationErrors | null => {
   const v = parseDecimalInput(c.value ?? '');
   if (v === null) return { decimal: true };
   return compareDecimals(v, '0') <= 0 ? { positive: true } : null;
 };
+
+/** Con la deuda sola registra un pago; con un pago, corrige en qué se fue. */
+export type PaymentDialogData = Debt | { debt: Debt; payment: DebtPayment };
 
 @Component({
   selector: 'app-payment-dialog',
@@ -33,11 +37,19 @@ export class PaymentDialog {
   private readonly ref = inject(MatDialogRef<PaymentDialog>);
   private readonly categories = inject(CategoriesService);
   private readonly transloco = inject(TranslocoService);
-  readonly debt = inject<Debt>(MAT_DIALOG_DATA);
+  private readonly data = inject<PaymentDialogData>(MAT_DIALOG_DATA);
+  readonly debt = 'payment' in this.data ? this.data.debt : this.data;
+  readonly editing = 'payment' in this.data ? this.data.payment : null;
   private readonly accountsSvc = inject(AccountsService);
   readonly accounts = computed(() =>
     this.accountsSvc.active().filter((a) => a.currency === this.debt.currency && a.type !== 'CREDIT_CARD' && a.type !== 'LOAN'),
   );
+
+  /** FECI, seguros, etc.: en préstamos, o si el pago ya los tiene. */
+  readonly extras = CHARGE_FIELDS.filter((f) => f !== 'interestPart');
+  private readonly hasExtras = this.extras.some((f) => !!this.editing?.[f]);
+  readonly offersExtras = LOAN_KINDS.includes(this.debt.kind) || this.hasExtras;
+  readonly showExtras = signal(this.hasExtras);
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -56,63 +68,92 @@ export class PaymentDialog {
 
   readonly form = inject(FormBuilder).nonNullable.group({
     date: [new Date(), Validators.required],
-    accountId: ['', Validators.required],
-    amount: [this.suggested ? toInputValue(this.suggested) : '', positive],
-    interest: [''],
+    accountId: ['', this.editing ? [] : Validators.required],
+    amount: [this.editing?.amount ?? (this.suggested ? toInputValue(this.suggested) : ''), positive],
+    interestPart: [this.editing?.interestPart ?? ''],
+    feciPart: [this.editing?.feciPart ?? ''],
+    insurancePart: [this.editing?.insurancePart ?? ''],
+    deferredPart: [this.editing?.deferredPart ?? ''],
+    lateFeePart: [this.editing?.lateFeePart ?? ''],
   });
 
   constructor() {
+    if (this.editing) return;
     const first = this.accountsSvc.active().find((a) => a.currency === this.debt.currency && a.type !== 'CREDIT_CARD' && a.type !== 'LOAN');
     if (first) this.form.controls.accountId.setValue(first.id);
-    this.updateSplit();
-    this.form.controls.amount.valueChanges.subscribe(() => this.updateSplit());
+    this.suggestInterest();
+    this.form.controls.amount.valueChanges.subscribe(() => this.suggestInterest());
   }
 
-  /** Propone el interés del mes sobre el saldo; el resto es capital. Editable. */
-  private updateSplit() {
+  /** Propone el interés del mes sobre el saldo, sin pisar el que la persona ya escribió. */
+  private suggestInterest() {
+    const control = this.form.controls.interestPart;
+    if (control.dirty) return;
     const amount = parseDecimalInput(this.form.controls.amount.value);
-    if (!amount || !this.rate) {
-      this.form.controls.interest.setValue('0', { emitEvent: false });
-      return;
-    }
-    const { interest } = suggestSplit(this.balance, this.rate, Number(amount));
-    this.form.controls.interest.setValue(toInputValue(toMoney(interest)), { emitEvent: false });
+    const interest = amount && this.rate ? toMoney(suggestSplit(this.balance, this.rate, Number(amount)).interest) : '0';
+    control.setValue(toInputValue(interest), { emitEvent: false });
+  }
+
+  /** Lo escrito en cada concepto; vacío es "no aplica" y null, un monto inválido. */
+  private charge(field: ChargeField): string | null {
+    const raw = this.form.controls[field].value.trim();
+    return raw ? parseDecimalInput(raw) : '0';
   }
 
   principal(): string {
-    const amount = parseDecimalInput(this.form.controls.amount.value) ?? '0';
-    const interest = parseDecimalInput(this.form.controls.interest.value || '0') ?? '0';
-    return subDecimals(amount, interest);
+    const amount = this.editing?.amount ?? parseDecimalInput(this.form.controls.amount.value) ?? '0';
+    return principalOf(amount, Object.fromEntries(CHARGE_FIELDS.map((f) => [f, this.charge(f)])));
   }
 
   invalidSplit() {
-    const interest = parseDecimalInput(this.form.controls.interest.value || '0');
-    return interest === null || compareDecimals(interest, '0') < 0 || compareDecimals(this.principal(), '0') < 0;
+    const invalid = CHARGE_FIELDS.some((f) => {
+      const v = this.charge(f);
+      return v === null || compareDecimals(v, '0') < 0;
+    });
+    return invalid || compareDecimals(this.principal(), '0') < 0;
+  }
+
+  private breakdown(): BreakdownDraft {
+    const optional = (f: ChargeField) => (this.form.controls[f].value.trim() ? this.charge(f) : null);
+    return {
+      principalPart: this.principal(),
+      interestPart: this.charge('interestPart'),
+      feciPart: optional('feciPart'),
+      insurancePart: optional('insurancePart'),
+      deferredPart: optional('deferredPart'),
+      lateFeePart: optional('lateFeePart'),
+    };
   }
 
   async save() {
     if (this.form.invalid || this.invalidSplit() || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    const v = this.form.getRawValue();
-    const amount = parseDecimalInput(v.amount)!;
-    const interest = parseDecimalInput(v.interest || '0')!;
-    const category = this.categories.categories().find((c) => c.systemKey === 'debt.payments');
     try {
-      await this.debts.addPayment(this.debt, {
-        date: toIsoDate(v.date),
-        accountId: v.accountId,
-        categoryId: category?.id ?? null,
-        amount,
-        interestPart: interest,
-        principalPart: this.principal(),
-        description: this.transloco.translate('debts.payment.description', { name: this.debt.name }),
-      });
+      if (this.editing) {
+        await this.debts.updateBreakdown(this.debt, this.editing, this.breakdown());
+        await this.debts.syncStatus(this.debt.id);
+      } else {
+        await this.register();
+      }
       this.ref.close(true);
     } catch {
       this.error.set('errors.generic');
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private register() {
+    const v = this.form.getRawValue();
+    const category = this.categories.categories().find((c) => c.systemKey === 'debt.payments');
+    return this.debts.addPayment(this.debt, {
+      date: toIsoDate(v.date),
+      accountId: v.accountId,
+      categoryId: category?.id ?? null,
+      amount: parseDecimalInput(v.amount)!,
+      ...this.breakdown(),
+      description: this.transloco.translate('debts.payment.description', { name: this.debt.name }),
+    });
   }
 }

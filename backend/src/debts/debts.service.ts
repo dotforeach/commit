@@ -4,7 +4,7 @@ import { toBase64 } from '../common/base64.js';
 import { toIsoDate } from '../common/sync.js';
 import { HouseholdAccessService } from '../households/household-access.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateDebtInput, CreatePaymentInput, UpdateDebtInput } from './debts.schemas.js';
+import type { CreateDebtInput, CreatePaymentInput, UpdateDebtInput, UpdatePaymentInput } from './debts.schemas.js';
 
 const paymentDto = (p: DebtPayment) => ({
   id: p.id,
@@ -131,6 +131,19 @@ export class DebtsService {
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002') throw new ConflictException('Ese pago ya existe');
       throw error;
+    }
+    return this.get(householdId, debtId);
+  }
+
+  async updatePayment(householdId: string, userId: string, debtId: string, paymentId: string, input: UpdatePaymentInput) {
+    const { currentKeyVersion } = await this.access.require(householdId, userId, 'write');
+    if (input.keyVersion !== currentKeyVersion) throw new ConflictException('La clave del hogar cambió; recargá');
+    const where = { id: paymentId, debtId, householdId, deletedAt: null };
+    const { expectedRevision, ...data } = input;
+    const { count } = await this.prisma.debtPayment.updateMany({ where: { ...where, revision: expectedRevision }, data });
+    if (count === 0) {
+      if (!(await this.prisma.debtPayment.findFirst({ where, select: { id: true } }))) throw new NotFoundException('Pago no encontrado');
+      throw new ConflictException('El pago cambió mientras lo editabas; recargá');
     }
     return this.get(householdId, debtId);
   }

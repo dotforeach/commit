@@ -9,7 +9,7 @@ import type { TransactionPayload } from '../transactions/transaction.model';
 import { TransactionsService } from '../transactions/transactions.service';
 import { outstandingBalance } from './debt-math';
 import type { RequestBody } from '../../core/api/api-contract';
-import type { Debt, DebtDraft, DebtDto, DebtPayload, PaymentDraft, PaymentPayload } from './debt.model';
+import type { BreakdownDraft, Debt, DebtDraft, DebtDto, DebtPayload, DebtPayment, PaymentDraft, PaymentPayload } from './debt.model';
 
 @Injectable({ providedIn: 'root' })
 export class DebtsService {
@@ -72,7 +72,8 @@ export class DebtsService {
   async addPayment(debt: Debt, p: PaymentDraft) {
     const id = uuidv7();
     const txId = uuidv7();
-    const paymentPayload: PaymentPayload = { amount: p.amount, principalPart: p.principalPart, interestPart: p.interestPart, feesPart: null };
+    const { date: _d, accountId: _a, categoryId: _c, description: _t, ...amounts } = p;
+    const paymentPayload: PaymentPayload = { ...amounts, feesPart: null };
     const txPayload: TransactionPayload = { amount: p.amount, description: p.description, notes: null };
     const body = {
       id,
@@ -82,6 +83,28 @@ export class DebtsService {
     } satisfies RequestBody<'/api/households/{householdId}/debts/{id}/payments', 'post'>;
     this.upsert(await this.decrypt(await firstValueFrom(this.http.post<DebtDto>(`${this.base()}/${debt.id}/payments`, body))));
     await this.transactions.load();
+  }
+
+  /** Corrige en qué se fue un pago; el monto y el movimiento no cambian. */
+  async updateBreakdown(debt: Debt, payment: DebtPayment, breakdown: BreakdownDraft) {
+    const payload: PaymentPayload = { amount: payment.amount, feesPart: payment.feesPart, ...breakdown };
+    const body = {
+      expectedRevision: payment.revision,
+      ...(await this.household.seal('debt_payments', payment.id, payload)),
+    } satisfies RequestBody<'/api/households/{householdId}/debts/{id}/payments/{paymentId}', 'put'>;
+    this.upsert(await this.decrypt(await firstValueFrom(this.http.put<DebtDto>(`${this.base()}/${debt.id}/payments/${payment.id}`, body))));
+  }
+
+  /** Marca como saldada la deuda sin saldo y reactiva la saldada que volvió a tenerlo. */
+  async syncStatus(debtId: string): Promise<'PAID_OFF' | 'ACTIVE' | null> {
+    const debt = this.state().find((d) => d.id === debtId);
+    if (!debt) return null;
+    const settled = Number(this.balance(debt)) <= 0.005;
+    const status = debt.status === 'ACTIVE' && settled ? 'PAID_OFF' : debt.status === 'PAID_OFF' && !settled ? 'ACTIVE' : null;
+    if (!status) return null;
+    const { id: _i, revision: _r, payments: _p, ...draft } = debt;
+    await this.update(debt, { ...draft, status });
+    return status;
   }
 
   async removePayment(debt: Debt, paymentId: string) {
@@ -124,6 +147,7 @@ export class DebtsService {
         id: x.id,
         transactionId: x.transactionId,
         date: x.date,
+        revision: x.revision,
         ...(await this.household.open<PaymentPayload>('debt_payments', x.id, x.payload, x.keyVersion)),
       })),
     );

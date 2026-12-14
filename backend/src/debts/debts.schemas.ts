@@ -27,7 +27,7 @@ export type UpdateDebtInput = z.infer<typeof updateDebtSchema>;
 
 /**
  * Pago de una deuda: el gasto en la cuenta de origen y el registro del pago, juntos.
- * payload del pago: { amount, principalPart, interestPart, feesPart }
+ * payload del pago: { amount, principalPart, interestPart, feesPart, feciPart?, insurancePart?, deferredPart?, lateFeePart? }
  * payload del movimiento: { amount, description, notes }
  */
 export const createPaymentSchema = z.object({
@@ -44,3 +44,7 @@ export const createPaymentSchema = z.object({
   }),
 });
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
+
+/** Corregir el desglose de un pago ya registrado: solo cambia el payload (monto, fecha y cuenta no). */
+export const updatePaymentSchema = z.object({ expectedRevision: revision, payload: encryptedPayload, keyVersion: z.int().positive() });
+export type UpdatePaymentInput = z.infer<typeof updatePaymentSchema>;

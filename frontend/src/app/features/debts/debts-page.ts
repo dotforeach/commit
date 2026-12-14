@@ -27,6 +27,7 @@ import { CategoriesService } from '../categories/categories.service';
 import { TransactionDialog, type TransactionPrefill } from '../transactions/transaction-dialog/transaction-dialog';
 import { TransactionsService } from '../transactions/transactions.service';
 import { frenchPayment, simulatePayoff, toMoney } from './debt-math';
+import { DebtDetailDialog } from './detail-dialog/detail-dialog';
 import { DebtDialog } from './debt-dialog/debt-dialog';
 import { isCritical, type Debt } from './debt.model';
 import { DEBT_SORTS, isDebtSort, sortDebts, type DebtSort } from './debt-sort';
@@ -208,14 +209,15 @@ export class DebtsPage implements OnInit {
       .afterClosed()
       .subscribe(async (paid) => {
         if (!paid) return;
-        const updated = this.debts.debts().find((x) => x.id === d.id);
         // Saldada: se marca como pagada.
-        if (updated && Number(this.debts.balance(updated)) <= 0.005 && updated.status === 'ACTIVE') {
-          const { id: _i, revision: _r, payments: _p, ...draft } = updated;
-          await this.debts.update(updated, { ...draft, status: 'PAID_OFF' });
+        if ((await this.debts.syncStatus(d.id)) === 'PAID_OFF') {
           this.snack.open(this.transloco.translate('debts.paidOff', { name: d.name }), undefined, { duration: 5000 });
         }
       });
+  }
+
+  detail(d: Debt) {
+    this.open(DebtDetailDialog, d);
   }
 
   schedule(d: Debt) {

@@ -96,9 +96,12 @@
             <mat-progress-bar mode="determinate" [value]="paidRatio(d)" />
             <div class="debt-foot">
               <span class="meta">{{ t('paidPct', { pct: paidRatio(d) }) }}</span>
-              @if (household.canWrite()) {
-                <button mat-stroked-button (click)="pay(d)">{{ t('pay') }}</button>
-              }
+              <div class="foot-actions">
+                <button mat-button (click)="detail(d)">{{ t('viewDetail') }}</button>
+                @if (household.canWrite()) {
+                  <button mat-stroked-button (click)="pay(d)">{{ t('pay') }}</button>
+                }
+              </div>
             </div>
           </li>
         }
@@ -188,13 +191,21 @@
               <mat-icon class="type-icon" fontSet="material-symbols-outlined" aria-hidden="true">task_alt</mat-icon>
               <div class="info">
                 <span class="name">{{ d.name }}</span>
-                <span class="meta">{{ t('statuses.' + d.status) }}</span>
+                <span class="meta">{{ t('statuses.' + d.status) }} · {{ t('kinds.' + d.kind) }}</span>
+              </div>
+              <div class="amount">
+                <span class="value" data-testid="debt-balance">{{ money(balance(d), d.currency) }}</span>
+                <span class="label">{{ t('ofOriginal', { amount: money(d.originalAmount, d.currency) }) }}</span>
               </div>
               @if (household.canWrite()) {
                 <button mat-icon-button (click)="edit(d)" [attr.aria-label]="t('edit')">
                   <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>
                 </button>
               }
+            </div>
+            <div class="debt-foot">
+              <span class="meta">{{ t('paidPct', { pct: paidRatio(d) }) }}</span>
+              <button mat-button (click)="detail(d)">{{ t('viewDetail') }}</button>
             </div>
           </li>
         }
