@@ -27,6 +27,7 @@ for ENV in staging prod; do
 DB_PASSWORD=$(pw)
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 STATUS_TOKEN=$(openssl rand -hex 24)
+ADMIN_TOKEN=$(openssl rand -hex 24)
 SMTP_URL=${SMTP_URL:-}
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=

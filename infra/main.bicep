@@ -43,6 +43,8 @@ param jwtSecret string
 @secure()
 param statusToken string
 @secure()
+param adminToken string = ''
+@secure()
 param smtpUrl string = ''
 param mailFrom string = 'Commit <no-reply@atheneox.com>'
 @secure()
@@ -138,6 +140,7 @@ var databaseUrl = 'postgresql://${dbName}:${uriComponent(dbPassword)}@${pgHost}:
 // Opcionales: solo se declaran si tienen valor (Container Apps no admite secretos vacíos y el
 // backend trata una variable ausente como "función desactivada").
 var optional = [
+  { secret: 'admin-token', env: 'ADMIN_TOKEN', value: adminToken } // panel /api/admin; vacío = desactivado
   { secret: 'smtp-url', env: 'SMTP_URL', value: smtpUrl }
   { secret: 'vapid-public', env: 'VAPID_PUBLIC_KEY', value: vapidPublicKey }
   { secret: 'vapid-private', env: 'VAPID_PRIVATE_KEY', value: vapidPrivateKey }

@@ -144,6 +144,7 @@ Crea los ambientes **`staging`** y **`production`** y en cada uno:
 | Secreto | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Los imprime `bootstrap.sh` |
 | Secreto | `DB_PASSWORD`, `JWT_SECRET`, `STATUS_TOKEN` | De `infra/.secrets.<env>.env` (distintos por ambiente) |
 | Secreto | `SMTP_URL` | `smtps://resend:<API_KEY>@smtp.resend.com:465` |
+| Secreto (opcional) | `ADMIN_TOKEN` | Panel de operador `/api/admin/panel` (mín. 24 caracteres; vacío = panel desactivado). De `infra/.secrets.<env>.env` |
 | Secreto (opcional) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notificaciones push |
 | Secreto (opcional) | `ANTHROPIC_API_KEY` u `OPENROUTER_API_KEY` | IA de las facturas (con solo una, se usa esa) |
 | Secreto (WhatsApp) | `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `PHONE_HASH_KEY` | Token permanente de Meta, App Secret, token de verificación del webhook (lo inventas) y clave del HMAC de los números |

@@ -13,6 +13,7 @@ param mailFrom = 'Commit Staging <no-reply@atheneox.com>'
 param dbPassword = readEnvironmentVariable('DB_PASSWORD')
 param jwtSecret = readEnvironmentVariable('JWT_SECRET')
 param statusToken = readEnvironmentVariable('STATUS_TOKEN')
+param adminToken = readEnvironmentVariable('ADMIN_TOKEN', '')
 param smtpUrl = readEnvironmentVariable('SMTP_URL', '')
 param vapidPublicKey = readEnvironmentVariable('VAPID_PUBLIC_KEY', '')
 param vapidPrivateKey = readEnvironmentVariable('VAPID_PRIVATE_KEY', '')
