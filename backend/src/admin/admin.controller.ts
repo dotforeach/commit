@@ -1,13 +1,20 @@
-import { Controller, Get, Header, Headers, Module, NotFoundException } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Module, NotFoundException, Post, Req, Res } from '@nestjs/common';
+import { z } from 'zod';
+import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
 import type { Env } from '../config/env.schema.js';
+import { AuthModule } from '../auth/auth.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AdminAccess } from './admin-access.service.js';
 import { isAdminToken } from './admin-auth.js';
 import { ADMIN_PANEL_HTML } from './admin-panel.js';
 
 const DAY = 86_400_000;
+const LOGIN_LIMIT = { default: { ttl: 60_000, limit: 10 } };
+const loginSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(256), code: z.string().regex(/^\d{6}$/).optional() });
+const grantSchema = z.object({ email: z.email().max(254), operator: z.boolean().default(true), resetTotp: z.boolean().default(false) });
 
 /** "ana.perez@gmail.com" → "an***@gmail.com": para reconocer cuentas sin exponer el correo. */
 export function maskEmail(email: string): string {
@@ -26,6 +33,7 @@ export class AdminController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Env, true>,
+    private readonly access: AdminAccess,
   ) {}
 
   /** La página no lleva datos: pide el token y llama a /admin/stats desde el navegador. */
@@ -37,11 +45,45 @@ export class AdminController {
     return ADMIN_PANEL_HTML;
   }
 
+  /** Correo + contraseña (+ código TOTP). Sin código dice qué falta; con código abre la sesión. */
+  @Post('login')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Throttle(LOGIN_LIMIT)
+  login(@Body({ schema: loginSchema }) body: z.infer<typeof loginSchema>, @Res({ passthrough: true }) res: Response) {
+    return this.access.login(body.email, body.password, body.code, res);
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  logout(@Res({ passthrough: true }) res: Response) {
+    this.access.logout(res);
+  }
+
+  @Get('session')
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { ttl: 60_000, limit: 60 } })
+  async session(@Req() req: Request) {
+    const user = await this.access.sessionUser(req);
+    if (!user) throw new NotFoundException();
+    return { email: user.email };
+  }
+
+  /** Conceder o quitar el rol de operador, o reiniciar su 2FA. Solo con ADMIN_TOKEN (una sesión no basta). */
+  @Post('operators')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  async operators(@Req() req: Request, @Body({ schema: grantSchema }) body: z.infer<typeof grantSchema>) {
+    if (!isAdminToken(this.config, req.headers['x-admin-token'] as string | undefined)) throw new NotFoundException();
+    return this.access.grant(body.email, body.operator, body.resetTotp);
+  }
+
   @Get('stats')
   @Header('Cache-Control', 'no-store')
   @Throttle({ default: { ttl: 60_000, limit: 20 } })
-  async stats(@Headers('x-admin-token') token: string | undefined) {
-    if (!isAdminToken(this.config, token)) throw new NotFoundException();
+  async stats(@Req() req: Request) {
+    if (!(await this.access.authorize(req))) throw new NotFoundException();
     const p = this.prisma;
     const since = (days: number) => new Date(Date.now() - days * DAY);
     const live = { deletedAt: null };
@@ -115,5 +157,5 @@ export class AdminController {
   }
 }
 
-@Module({ controllers: [AdminController] })
+@Module({ imports: [AuthModule], controllers: [AdminController], providers: [AdminAccess], exports: [AdminAccess] })
 export class AdminModule {}

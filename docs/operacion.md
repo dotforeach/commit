@@ -113,7 +113,7 @@ cd backend && node -e "import('web-push').then(w => console.log(w.generateVAPIDK
 | Variable | Por defecto | Compose | Descripción |
 |---|---|---|---|
 | `STATUS_TOKEN` | vacía | Sí | Token de operador para `/estado` en producción (vacío = inaccesible) |
-| `ADMIN_TOKEN` | vacía | No | Token de operador (mín. 24 caracteres) del panel `/api/admin/panel`: estadísticas de uso (usuarios, altas, activos, hogares, movimientos, suscripciones; correos enmascarados, nada cifrado) y editor del contenido de Aprende. Vacío = panel desactivado (404). Cabecera `x-admin-token`; también `mobile/tool/push_learn.sh` |
+| `ADMIN_TOKEN` | vacía | No | Token de operador (mín. 24 caracteres). Sirve para **conceder el rol de operador** (`POST /api/admin/operators`), para scripts (`mobile/tool/push_learn.sh`, cabecera `x-admin-token`) y como acceso de emergencia. Vacío = no se pueden crear operadores ni usar el token. Ver [Panel de operador](#panel-de-operador) |
 | `RATES_REFRESH` | `true` | **No** | Actualizar cotizaciones cada hora |
 | `REMINDERS_JOB` | `true` | **No** | Disparar recordatorios cada minuto y, cada hora, el recordatorio de guardar la frase de recuperación |
 | `QUEUE_PREFIX` | `bull` | **No** | Prefijo de las colas en Redis (los tests usan uno propio por worker) |
@@ -180,3 +180,23 @@ cd frontend && pnpm ng test && pnpm e2e    # con el stack de desarrollo levantad
 ```
 
 Los e2e del backend usan Postgres y Redis del compose, con colas aisladas por worker. Los e2e del frontend corren contra http://localhost:4200.
+
+## Panel de operador
+
+`https://api-commit.dotforeach.com/api/admin/panel`: estadísticas de uso (correos enmascarados, nada cifrado) y editor del contenido de Aprende. Se entra con **tu cuenta de Commit + código de autenticador (TOTP)**; el 2FA es obligatorio.
+
+**Dar acceso a una cuenta** (una vez, requiere `ADMIN_TOKEN`; la cuenta ya debe existir):
+
+```bash
+curl -X POST https://api-commit.dotforeach.com/api/admin/operators \
+  -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
+  -d '{"email":"tu@correo.com"}'
+```
+
+**Primer ingreso:** abre el panel, escribe correo y contraseña y pulsa Continuar. Te muestra la clave del autenticador (agrégala en Google Authenticator, Authy, 1Password… con «clave manual»); escribe el código de 6 dígitos y quedas dentro. Desde entonces: correo + contraseña + código.
+
+- **Perdiste el autenticador:** repite el `curl` con `"resetTotp": true`; el próximo ingreso vuelve a enrolar.
+- **Quitar el acceso:** `"operator": false` (también borra el 2FA y corta las sesiones abiertas).
+- **Sesión:** cookie `admin` (HttpOnly, SameSite=Strict, solo bajo `/api/admin`) de 8 horas. Un código TOTP solo sirve una vez; 10 intentos por minuto por IP.
+- El secreto TOTP se guarda cifrado (AES-256-GCM) con una clave derivada de `JWT_SECRET`: **rotar `JWT_SECRET` obliga a reiniciar el 2FA de los operadores** (y cierra sus sesiones).
+- Quien tenga `ADMIN_TOKEN` puede hacerse operador de cualquier cuenta cuya contraseña conozca, y reiniciar el 2FA: trátalo como la llave maestra.

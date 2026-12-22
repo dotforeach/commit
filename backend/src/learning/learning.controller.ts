@@ -1,13 +1,13 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Module, NotFoundException, Put } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Body, Controller, Get, Header, HttpCode, Module, NotFoundException, Put, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
-import type { Env } from '../config/env.schema.js';
 import { z } from 'zod';
 import { base64Bytes, toBase64 } from '../common/base64.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { isAdminToken } from '../admin/admin-auth.js';
+import { AdminAccess } from '../admin/admin-access.service.js';
+import { AdminModule } from '../admin/admin.controller.js';
 import { LEARN_CONTENT } from './learn-content.js';
 import { learnContentSchema, type LearnContentDoc } from './learn-content.schema.js';
 
@@ -76,25 +76,25 @@ export class LearnContentController {
   }
 }
 
-/** Edición del contenido sin desplegar: requiere el token de editor (ADMIN_TOKEN); si no hay o no coincide, 404. */
+/** Edición del contenido sin desplegar: requiere el token de operador (ADMIN_TOKEN) o una sesión de operador del panel; si no, 404. */
 @Public()
 @Controller('admin/learn')
 export class LearnAdminController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService<Env, true>,
+    private readonly access: AdminAccess,
   ) {}
 
   @Put('content')
   @HttpCode(200)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  async put(@Headers('x-admin-token') token: string | undefined, @Body({ schema: learnContentSchema }) body: LearnContentDoc) {
-    if (!isAdminToken(this.config, token)) throw new NotFoundException();
+  async put(@Req() req: Request, @Body({ schema: learnContentSchema }) body: LearnContentDoc) {
+    if (!(await this.access.authorize(req))) throw new NotFoundException();
     const data = body as unknown as Prisma.InputJsonValue;
     await this.prisma.learnContent.upsert({ where: { id: 1 }, create: { id: 1, data }, update: { data }  });
     return { articles: body.articles.length, quizzes: Object.keys(body.quizzes).length };
   }
 }
 
-@Module({ controllers: [LearningController, LearningCompletedController, LearnContentController, LearnAdminController] })
+@Module({ imports: [AdminModule], controllers: [LearningController, LearningCompletedController, LearnContentController, LearnAdminController] })
 export class LearningModule {}

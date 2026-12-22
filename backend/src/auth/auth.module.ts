@@ -25,6 +25,6 @@ import { RedisRefreshTokenStore } from './redis-refresh-token.store.js';
   ],
   controllers: [AuthController, AccountPublicController, AccountController],
   providers: [AuthService, JwtAuth, RedisRefreshTokenStore, AccountService],
-  exports: [AccountService],
+  exports: [AccountService, AuthService],
 })
 export class AuthModule {}
