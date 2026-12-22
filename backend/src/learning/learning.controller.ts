@@ -1,9 +1,15 @@
-import { Body, Controller, Get, HttpCode, Module, Put } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { Body, Controller, Get, Header, Headers, HttpCode, Module, NotFoundException, Put } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { CurrentUser, Public } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
+import type { Env } from '../config/env.schema.js';
 import { z } from 'zod';
 import { base64Bytes, toBase64 } from '../common/base64.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isAdminToken } from '../admin/admin-auth.js';
+import { LEARN_CONTENT } from './learn-content.js';
+import { learnContentSchema, type LearnContentDoc } from './learn-content.schema.js';
 
 /** El progreso viaja sellado para el propio usuario; 16 KB alcanzan para miles de artículos. */
 export const learningProgressSchema = z.object({ sealed: base64Bytes({ min: 48, max: 16 * 1024 }) });
@@ -32,5 +38,63 @@ export class LearningController {
   }
 }
 
-@Module({ controllers: [LearningController] })
+/** Progreso en claro (los artículos son de dominio público): lista de slugs completados. */
+export const learningCompletedSchema = z.object({ completed: z.array(z.string().min(1).max(100).regex(/^[a-z0-9-]+$/)).max(500) });
+type LearningCompletedInput = z.infer<typeof learningCompletedSchema>;
+
+@Controller('me/learning/completed')
+export class LearningCompletedController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get()
+  async get(@CurrentUser('id') userId: string) {
+    const rows = await this.prisma.learningCompletion.findMany({ where: { userId }, orderBy: { slug: 'asc' } });
+    return { completed: rows.map((r) => r.slug) };
+  }
+
+  /** Une lo enviado con lo guardado (el progreso solo crece) y devuelve la unión. */
+  @Put()
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  async put(@CurrentUser('id') userId: string, @Body({ schema: learningCompletedSchema }) body: LearningCompletedInput) {
+    const slugs = [...new Set(body.completed)];
+    if (slugs.length) await this.prisma.learningCompletion.createMany({ data: slugs.map((slug) => ({ userId, slug })), skipDuplicates: true });
+    return this.get(userId);
+  }
+}
+
+/** Contenido de Aprende (artículos, quizzes y consejos), público. La base de datos manda; sin fila, el incluido en el código. */
+@Public()
+@Controller('learn')
+export class LearnContentController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get('content')
+  @Header('Cache-Control', 'public, max-age=300')
+  async content() {
+    const row = await this.prisma.learnContent.findUnique({ where: { id: 1 } });
+    return row?.data ?? LEARN_CONTENT;
+  }
+}
+
+/** Edición del contenido sin desplegar: requiere el token de editor (ADMIN_TOKEN); si no hay o no coincide, 404. */
+@Public()
+@Controller('admin/learn')
+export class LearnAdminController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  @Put('content')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  async put(@Headers('x-admin-token') token: string | undefined, @Body({ schema: learnContentSchema }) body: LearnContentDoc) {
+    if (!isAdminToken(this.config, token)) throw new NotFoundException();
+    const data = body as unknown as Prisma.InputJsonValue;
+    await this.prisma.learnContent.upsert({ where: { id: 1 }, create: { id: 1, data }, update: { data }  });
+    return { articles: body.articles.length, quizzes: Object.keys(body.quizzes).length };
+  }
+}
+
+@Module({ controllers: [LearningController, LearningCompletedController, LearnContentController, LearnAdminController] })
 export class LearningModule {}

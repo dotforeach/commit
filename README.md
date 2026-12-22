@@ -52,6 +52,7 @@ Más detalle (módulos, flujos y modelo de datos) en [docs/arquitectura.md](docs
 
 - `backend/`: NestJS 12 (ESM), Prisma 7, PostgreSQL 18, Redis 8, BullMQ, Zod, `@nestjs/authentication`.
 - `frontend/`: Angular 22 (standalone + signals), Angular Material 3, Transloco (español, trato de tú), libsodium y `@noble/post-quantum` (X-Wing).
+- `mobile/`: app móvil Flutter (Android e iOS) que usa la misma API y el mismo cifrado de conocimiento cero. Ver [mobile/README.md](mobile/README.md).
 - `ocr/` *(opcional)*: RapidOCR (modelos de PaddleOCR sobre ONNX Runtime) con FastAPI.
 - Pruebas: Vitest (unitarios y e2e de backend) y Playwright (e2e de frontend).
 

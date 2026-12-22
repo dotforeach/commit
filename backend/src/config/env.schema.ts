@@ -47,6 +47,8 @@ export const envSchema = z.object({
   SUBSCRIPTIONS_ENFORCED: z.stringbool().default(false),
   /** Token de operador para ver /estado en producción (vacío = no accesible en producción). */
   STATUS_TOKEN: z.string().default(''),
+  /** Token de operador del panel /api/admin (estadísticas y edición de Aprende). Vacío = panel desactivado. Mínimo 24 caracteres. */
+  ADMIN_TOKEN: z.string().refine((v) => v === '' || v.length >= 24, 'mínimo 24 caracteres').default(''),
   // ── Correo (verificación, contraseña olvidada, avisos) ──
   /** SMTP como URL: smtps://resend:<API_KEY>@smtp.resend.com:465 · smtp://<usuario>:<secreto>@smtp.azurecomm.net:587 */
   SMTP_URL: z.string().default(''),

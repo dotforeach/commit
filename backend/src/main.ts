@@ -23,6 +23,8 @@ const config = app.get<ConfigService<Env, true>>(ConfigService);
 
 app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
 app.disable('x-powered-by');
+// El contenido de Aprende (PUT /admin/learn/content) pasa de los 100 KB que trae Express; el resto de rutas valida su propio tamaño con zod.
+app.useBodyParser('json', { limit: '2mb' });
 app.use(cookieParser());
 app.useGlobalPipes(new StandardSchemaValidationPipe());
 app.setGlobalPrefix('api', { exclude: ['health', 'ready'] });

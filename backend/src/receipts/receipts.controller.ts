@@ -13,7 +13,7 @@ import { PLANS, ReceiptsService } from './receipts.service.js';
 import { WhatsappClient } from './whatsapp.client.js';
 
 const linkSchema = z.object({ consent: z.literal(true) });
-const planSchema = z.object({ plan: z.enum(['MONTHLY', 'YEARLY']) });
+const planSchema = z.object({ plan: z.enum(['MONTHLY', 'YEARLY', 'BUSINESS_MONTHLY', 'BUSINESS_YEARLY']) });
 const MAX_IMAGE = 8 * 1024 * 1024;
 
 /** Lo que usa la app: vincular WhatsApp, bandeja "Por revisar" (sellada) y suscripción. */

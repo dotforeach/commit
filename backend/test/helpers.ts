@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomBytes, randomUUID, sign, type KeyObject } fr
 import type { INestApplication } from '@nestjs/common';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module.js';
@@ -84,7 +85,8 @@ export async function createTestApp(configure?: (b: ReturnType<typeof Test.creat
   let builder = Test.createTestingModule({ imports: [AppModule] });
   if (configure) builder = configure(builder);
   const moduleRef = await builder.overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 })).compile();
-  const app = moduleRef.createNestApplication({ rawBody: true });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true });
+  app.useBodyParser('json', { limit: '2mb' });
   app.use(cookieParser());
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.setGlobalPrefix('api', { exclude: ['health', 'ready'] });

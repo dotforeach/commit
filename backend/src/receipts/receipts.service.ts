@@ -16,7 +16,8 @@ import { pqSeal } from '../common/pq-seal.js';
 /** AAD del comprobante sellado con X-Wing. DEBE coincidir con frontend/src/app/features/receipts/receipts.service.ts. */
 export const receiptAad = (userId: string) => `finanzas:receipt:v1:${userId}`;
 
-export const PLANS = { MONTHLY: { price: 2, months: 1 }, YEARLY: { price: 20, months: 12 } } as const;
+/** BUSINESS_*: plan Emprendedor (incluye Negocio). Los precios son provisionales hasta decidirlos. */
+export const PLANS = { MONTHLY: { price: 2, months: 1 }, YEARLY: { price: 20, months: 12 }, BUSINESS_MONTHLY: { price: 5, months: 1 }, BUSINESS_YEARLY: { price: 50, months: 12 } } as const;
 const LINK_TTL_SECONDS = 600;
 const linkKey = (code: string) => `wa:link:${code}`;
 

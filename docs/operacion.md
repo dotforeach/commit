@@ -113,6 +113,7 @@ cd backend && node -e "import('web-push').then(w => console.log(w.generateVAPIDK
 | Variable | Por defecto | Compose | Descripción |
 |---|---|---|---|
 | `STATUS_TOKEN` | vacía | Sí | Token de operador para `/estado` en producción (vacío = inaccesible) |
+| `ADMIN_TOKEN` | vacía | No | Token de operador (mín. 24 caracteres) del panel `/api/admin/panel`: estadísticas de uso (usuarios, altas, activos, hogares, movimientos, suscripciones; correos enmascarados, nada cifrado) y editor del contenido de Aprende. Vacío = panel desactivado (404). Cabecera `x-admin-token`; también `mobile/tool/push_learn.sh` |
 | `RATES_REFRESH` | `true` | **No** | Actualizar cotizaciones cada hora |
 | `REMINDERS_JOB` | `true` | **No** | Disparar recordatorios cada minuto y, cada hora, el recordatorio de guardar la frase de recuperación |
 | `QUEUE_PREFIX` | `bull` | **No** | Prefijo de las colas en Redis (los tests usan uno propio por worker) |

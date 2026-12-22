@@ -32,6 +32,7 @@ x-backend-env: &backend-env
   WHATSAPP_GRAPH_VERSION: ${WHATSAPP_GRAPH_VERSION:-v23.0}
   SUBSCRIPTIONS_ENFORCED: ${SUBSCRIPTIONS_ENFORCED:-false}
   STATUS_TOKEN: ${STATUS_TOKEN:-}
+  ADMIN_TOKEN: ${ADMIN_TOKEN:-}
   # Correo (vacío: en desarrollo se registra en el log; en producción no se envía)
   SMTP_URL: ${SMTP_URL:-}
   SMTP_STARTTLS: ${SMTP_STARTTLS:-required}

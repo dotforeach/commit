@@ -1,4 +1,4 @@
-import { Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { Component, computed, effect, inject, isDevMode, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,6 +20,7 @@ import { BackendWake } from './core/net/wake-retry.interceptor';
 import { AppUpdateService } from './core/update/app-update.service';
 import { NavigationProgress } from './core/navigation/navigation-progress.service';
 import { randomTip } from './features/learn/tips';
+import { BusinessService } from './features/business/business.service';
 
 interface NavItem {
   path: string;
@@ -28,6 +29,8 @@ interface NavItem {
   primary: boolean;
   /** Solo en el panel "Más" del celular (en escritorio se llega desde Inicio y Deudas). */
   mobileOnly?: boolean;
+  /** Solo cuando la persona activó Negocio (plan Emprendedor). */
+  business?: boolean;
 }
 
 const NAV: NavItem[] = [
@@ -38,6 +41,7 @@ const NAV: NavItem[] = [
   { path: '/recurrentes', label: 'nav.recurring', icon: 'event_repeat', primary: false },
   { path: '/deudas', label: 'nav.debts', icon: 'credit_card', primary: true },
   { path: '/ahorro', label: 'nav.savings', icon: 'savings', primary: false },
+  { path: '/negocio', label: 'nav.business', icon: 'request_quote', primary: false, business: true },
   { path: '/cuentas', label: 'nav.accounts', icon: 'account_balance_wallet', primary: false },
   { path: '/plan', label: 'nav.plan', icon: 'auto_awesome', primary: false, mobileOnly: true },
   { path: '/por-revisar', label: 'nav.review', icon: 'receipt_long', primary: false, mobileOnly: true },
@@ -67,12 +71,14 @@ export class App {
   protected readonly devMode = isDevMode();
 
   /** Secciones: las principales van fijas en la barra inferior del celular; el resto, en "Más". */
+  private readonly business = inject(BusinessService);
+  private readonly navVisible = computed(() => NAV.filter((i) => !i.business || this.business.enabled()));
   protected readonly navPrimary = NAV.filter((i) => i.primary);
-  protected readonly navSecondary = NAV.filter((i) => !i.primary);
-  protected readonly navDesktop = NAV.filter((i) => !i.mobileOnly);
+  protected readonly navSecondary = computed(() => this.navVisible().filter((i) => !i.primary));
+  protected readonly navDesktop = computed(() => this.navVisible().filter((i) => !i.mobileOnly));
   private readonly url = toSignal(inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: '' });
   protected readonly moreOpen = signal(false);
-  protected readonly inSecondary = computed(() => this.navSecondary.some((i) => this.url().startsWith(i.path)));
+  protected readonly inSecondary = computed(() => this.navSecondary().some((i) => this.url().startsWith(i.path)));
 
   /** Carga visible ("Conectando…") mientras se recupera la sesión o una navegación tarda. */
   protected readonly progress = inject(NavigationProgress);
@@ -82,6 +88,10 @@ export class App {
 
   constructor() {
     inject(AppUpdateService).start();
+    // Al desbloquear, saber si activó Negocio (para mostrar su sección). Sin red o sin plan, la app sigue igual.
+    effect(() => {
+      if (this.vault.isUnlocked()) untracked(() => void this.business.ensureLoaded().catch(() => undefined));
+    });
   }
 
   async resendVerification() {

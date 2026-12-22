@@ -1,0 +1,26 @@
+/// Categorías iniciales de cada hogar (mismas que `default-categories.ts`, con el nombre en español).
+/// (systemKey, kind, budgetGroup, ícono Material Symbols, color, nombre)
+const defaultCategories = <(String, String, String?, String, String, String)>[
+  ('income.salary', 'INCOME', null, 'payments', '#2e7d32', 'Sueldo'),
+  ('income.bonus', 'INCOME', null, 'redeem', '#388e3c', 'Décimo tercer mes y bonos'),
+  ('income.freelance', 'INCOME', null, 'work', '#43a047', 'Trabajos extra'),
+  ('income.other', 'INCOME', null, 'add_card', '#66bb6a', 'Otros ingresos'),
+  ('housing.rent', 'EXPENSE', 'NEEDS', 'home', '#1565c0', 'Alquiler y mantenimiento'),
+  ('housing.utilities', 'EXPENSE', 'NEEDS', 'bolt', '#1976d2', 'Servicios (luz, gas, agua, internet)'),
+  ('food.groceries', 'EXPENSE', 'NEEDS', 'shopping_cart', '#1e88e5', 'Supermercado'),
+  ('transport', 'EXPENSE', 'NEEDS', 'directions_bus', '#039be5', 'Transporte'),
+  ('health', 'EXPENSE', 'NEEDS', 'medical_services', '#00acc1', 'Salud'),
+  ('education', 'EXPENSE', 'NEEDS', 'school', '#00897b', 'Educación'),
+  ('insurance', 'EXPENSE', 'NEEDS', 'shield', '#5c6bc0', 'Seguros'),
+  ('taxes', 'EXPENSE', 'NEEDS', 'account_balance', '#3949ab', 'Impuestos'),
+  ('food.restaurants', 'EXPENSE', 'WANTS', 'restaurant', '#ef6c00', 'Salidas y delivery'),
+  ('entertainment', 'EXPENSE', 'WANTS', 'theaters', '#f57c00', 'Entretenimiento'),
+  ('subscriptions', 'EXPENSE', 'WANTS', 'subscriptions', '#fb8c00', 'Suscripciones'),
+  ('shopping', 'EXPENSE', 'WANTS', 'checkroom', '#ffa000', 'Ropa y compras'),
+  ('travel', 'EXPENSE', 'WANTS', 'flight', '#ff8f00', 'Viajes'),
+  ('gifts', 'EXPENSE', 'WANTS', 'featured_seasonal_and_gifts', '#f4511e', 'Regalos'),
+  ('other', 'EXPENSE', 'WANTS', 'more_horiz', '#8d6e63', 'Otros gastos'),
+  ('savings', 'EXPENSE', 'SAVINGS', 'savings', '#6a1b9a', 'Ahorro'),
+  ('debt.payments', 'EXPENSE', 'SAVINGS', 'credit_card_off', '#7b1fa2', 'Pago de deudas'),
+  ('investments', 'EXPENSE', 'SAVINGS', 'trending_up', '#8e24aa', 'Inversiones'),
+];

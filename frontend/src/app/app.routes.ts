@@ -152,6 +152,11 @@ export const routes: Routes = [
     loadChildren: () => import('./features/debts/debts.routes').then((m) => m.DEBTS_ROUTES),
   },
   {
+    path: 'negocio',
+    canActivate: [authGuard, unlockedGuard],
+    loadChildren: () => import('./features/business/business.routes').then((m) => m.BUSINESS_ROUTES),
+  },
+  {
     path: 'ahorro',
     canActivate: [authGuard, unlockedGuard],
     loadChildren: () => import('./features/savings/savings.routes').then((m) => m.SAVINGS_ROUTES),

@@ -5,6 +5,8 @@ import type { Env } from './config/env.schema.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
 import { StatusModule } from './status/status.module.js';
+import { BusinessModule } from './business/business.controller.js';
+import { AdminModule } from './admin/admin.controller.js';
 import { LearningModule } from './learning/learning.controller.js';
 import { MessagesModule } from './messages/messages.controller.js';
 import { BackupModule } from './backup/backup.controller.js';
@@ -75,6 +77,8 @@ import { RedisModule } from './redis/redis.module.js';
     ReceiptsModule,
     StatusModule,
     LearningModule,
+    AdminModule,
+    BusinessModule,
     BackupModule,
     MessagesModule,
   ],

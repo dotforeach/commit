@@ -376,7 +376,8 @@
     "review": "Por revisar",
     "status": "Estado",
     "fintech": "Fintech",
-    "messages": "Mensajes"
+    "messages": "Mensajes",
+    "business": "Negocio"
   },
   "accounts": {
     "title": "Cuentas",
@@ -2369,6 +2370,155 @@
       "invalidPhrase": "La frase no es válida: revisa que sean 24 palabras de la lista, en orden.",
       "wrongPhrase": "Esa frase no corresponde a esta cuenta.",
       "generic": "No pudimos activar la protección. Prueba de nuevo."
+    }
+  },
+  "negocio": {
+    "title": "Negocio",
+    "subtitle": "Cotizaciones y documentos de cobro para tus clientes, cifrados como el resto de tus datos.",
+    "notFiscal": "Son documentos comerciales: no son facturas fiscales ni reemplazan la facturación electrónica de la DGI.",
+    "privacy": "Tus clientes, precios y documentos se cifran en tu dispositivo; el servidor no puede leerlos.",
+    "back": "Volver a Negocio",
+    "print": "Imprimir / guardar PDF",
+    "printHint": "En el diálogo de impresión elige “Guardar como PDF”.",
+    "notFound": "No encontramos ese documento.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saveDraft": "Guardar borrador",
+    "actions": "Acciones",
+    "legal": "Documento comercial. No es una factura fiscal.",
+    "readonly": "Tu plan Emprendedor no está vigente: puedes ver y exportar tus documentos, pero no crear ni cambiar nada.",
+    "tabs": {
+      "documents": "Documentos",
+      "clients": "Clientes",
+      "me": "Mi negocio"
+    },
+    "kind": {
+      "QUOTE": "Cotización",
+      "INVOICE": "Documento de cobro"
+    },
+    "new": {
+      "QUOTE": "Nueva cotización",
+      "INVOICE": "Nuevo documento de cobro"
+    },
+    "edit": {
+      "QUOTE": "Editar cotización",
+      "INVOICE": "Editar documento de cobro"
+    },
+    "status": {
+      "DRAFT": "Borrador",
+      "SENT": "Emitido",
+      "ACCEPTED": "Aceptada",
+      "REJECTED": "Rechazada",
+      "PAID": "Pagado",
+      "VOID": "Anulado"
+    },
+    "kpi": {
+      "pending": "Por cobrar",
+      "paidMonth": "Cobrado este mes",
+      "quotesOpen": "Cotizaciones abiertas"
+    },
+    "activate": {
+      "title": "Activa Negocio",
+      "body": "Crea cotizaciones y documentos de cobro con tu logo y tus datos, lleva tus clientes y registra los cobros como ingresos en Commit. Todo cifrado.",
+      "plan": "Negocio es parte del plan Emprendedor. Puedes preparar tu perfil, pero necesitas el plan vigente para crear documentos.",
+      "cta": "Crear el perfil de mi negocio"
+    },
+    "card": {
+      "title": "Negocio",
+      "subtitle": "Plan Emprendedor",
+      "off": "¿Tienes un negocio? Haz cotizaciones y documentos de cobro para tus clientes y registra lo que cobras.",
+      "on": "Negocio está activado.",
+      "enable": "Activar Negocio",
+      "open": "Abrir Negocio"
+    },
+    "issuer": {
+      "title": "Mi negocio",
+      "defaultTax": "Impuesto por defecto (ITBMS)",
+      "defaultTaxHint": "Se propone en cada línea; puedes cambiarlo.",
+      "terms": "Condiciones y forma de pago",
+      "termsHint": "Sale al pie de tus documentos. Ej.: transferencia a cuenta…, vence en 30 días."
+    },
+    "party": {
+      "name": "Nombre o razón social",
+      "taxId": "RUC / cédula",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "address": "Dirección",
+      "notes": "Notas"
+    },
+    "client": {
+      "new": "Nuevo cliente",
+      "edit": "Editar cliente",
+      "empty": "Aún no tienes clientes.",
+      "deleteTitle": "¿Borrar este cliente?",
+      "deleteBody": "Sus documentos se conservan con el nombre que tenían."
+    },
+    "doc": {
+      "client": "Cliente",
+      "noClient": "Sin cliente guardado",
+      "clientName": "Nombre del cliente",
+      "currency": "Moneda",
+      "issueDate": "Fecha",
+      "dueDate": "Vence",
+      "validUntil": "Válida hasta",
+      "items": "Líneas",
+      "subtotal": "Subtotal",
+      "discount": "Descuento",
+      "tax": "Impuestos",
+      "taxAt": "Impuesto {{rate}} %",
+      "total": "Total",
+      "notes": "Notas",
+      "terms": "Condiciones",
+      "billTo": "Para"
+    },
+    "item": {
+      "description": "Descripción",
+      "quantity": "Cantidad",
+      "unitPrice": "Precio",
+      "discount": "Desc.",
+      "tax": "Imp.",
+      "add": "Agregar línea",
+      "remove": "Quitar línea"
+    },
+    "act": {
+      "view": "Ver / imprimir",
+      "edit": "Editar",
+      "issue": "Emitir",
+      "delete": "Borrar",
+      "accept": "Marcar aceptada",
+      "reject": "Marcar rechazada",
+      "toInvoice": "Crear documento de cobro",
+      "pay": "Marcar pagado",
+      "unpay": "Deshacer el pago",
+      "void": "Anular"
+    },
+    "docs": {
+      "empty": "Todavía no hay documentos.",
+      "deleteTitle": "¿Borrar el borrador?",
+      "deleteBody": "Los borradores se pueden borrar; lo emitido se anula."
+    },
+    "issue": {
+      "title": "¿Emitir este documento?",
+      "body": "Recibirá su número consecutivo y ya no se podrá editar ni borrar: solo anular."
+    },
+    "void": {
+      "title": "¿Anular este documento?",
+      "body": "Queda registrado como anulado y conserva su número. Si hay que corregir algo, crea otro."
+    },
+    "pay": {
+      "title": "Marcar como pagado",
+      "intro": "Cobro de {{total}}.",
+      "date": "Fecha del cobro",
+      "account": "Registrar el ingreso en",
+      "noAccount": "No registrar ingreso",
+      "hint": "Solo cuentas en la misma moneda del documento.",
+      "confirm": "Marcar pagado"
+    },
+    "errors": {
+      "load": "No pudimos cargar Negocio.",
+      "plan": "Necesitas el plan Emprendedor vigente para esto.",
+      "conflict": "Cambió mientras lo editabas; recarga.",
+      "generic": "No pudimos guardar. Intenta de nuevo."
     }
   }
 }

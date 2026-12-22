@@ -74,6 +74,7 @@ model User {
   whatsappLink        WhatsappLink?
   receiptInbox        ReceiptInboxItem[]
   learningProgress    LearningProgress?
+  learningCompletions LearningCompletion[]
   receiptEvents       ReceiptEvent[]
   subscription        Subscription?
   accountTokens       AccountToken[]
@@ -151,6 +152,9 @@ model Household {
   recurringRules    RecurringRule[]
   budgets           Budget[]
   debts             Debt[]
+  businessClients   BusinessClient[]
+  businessDocuments BusinessDocument[]
+  businessCounters  BusinessCounter[]
   attachments       Attachment[]
   installmentPlans  InstallmentPlan[]
   savingsGoals      SavingsGoal[]
@@ -1135,6 +1139,8 @@ model ReceiptEvent {
 enum SubscriptionPlan {
   MONTHLY // $2 por mes
   YEARLY // $20 por año
+  BUSINESS_MONTHLY // plan Emprendedor: incluye Negocio (clientes, cotizaciones, documentos de cobro)
+  BUSINESS_YEARLY
 }
 
 enum SubscriptionStatus {
@@ -1299,4 +1305,104 @@ model Attachment {
   @@index([transactionId])
   @@index([debtId])
   @@map("attachments")
+}
+
+/// Artículos de Aprende completados por la persona, en claro: el contenido es público y
+/// el progreso acompaña a la cuenta en todos sus dispositivos (app móvil incluida).
+model LearningCompletion {
+  userId      String   @db.Uuid
+  slug        String
+  completedAt DateTime @default(now()) @db.Timestamptz
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, slug])
+  @@map("learning_completions")
+}
+
+/// Contenido de Aprende (artículos, quizzes y consejos), público. Una sola fila (id = 1) que se
+/// edita sin desplegar con PUT /api/admin/learn/content; sin fila se sirve el contenido incluido en el código.
+model LearnContent {
+  id        Int      @id @default(1)
+  data      Json
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("learn_content")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Negocio (plan Emprendedor). NO es facturación fiscal: son documentos comerciales
+// (cotizaciones y documentos de cobro). Todo el contenido va cifrado en `payload`.
+// ─────────────────────────────────────────────────────────────
+
+enum BusinessDocKind {
+  QUOTE // cotización
+  INVOICE // documento de cobro (no fiscal)
+}
+
+enum BusinessDocStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  PAID
+  VOID
+}
+
+/// payload: { name, taxId, email, phone, address, notes }. Con `isIssuer`, es el perfil del propio negocio
+/// (nombre, RUC, dirección, logo y condiciones que salen en sus documentos); hay uno por hogar.
+model BusinessClient {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  householdId String    @db.Uuid
+  isIssuer    Boolean   @default(false)
+  payload     Bytes
+  keyVersion  Int
+  revision    BigInt    @default(0)
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @db.Timestamptz
+  deletedAt   DateTime? @db.Timestamptz
+
+  household Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  documents BusinessDocument[]
+
+  @@index([householdId, revision])
+  @@map("business_clients")
+}
+
+/// payload: { items[{description, quantity, unitPrice, discountPct, taxPct}], notes, terms, paidAt?, transactionId? }
+/// `number` se asigna al emitir (salir de borrador): consecutivo por hogar y tipo, sin huecos ni repetidos.
+model BusinessDocument {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  householdId String            @db.Uuid
+  clientId    String?           @db.Uuid
+  kind        BusinessDocKind
+  status      BusinessDocStatus @default(DRAFT)
+  number      Int?
+  issueDate   DateTime          @db.Date
+  dueDate     DateTime?         @db.Date
+  currency    String            @db.VarChar(10)
+  payload     Bytes
+  keyVersion  Int
+  revision    BigInt            @default(0)
+  createdAt   DateTime          @default(now()) @db.Timestamptz
+  updatedAt   DateTime          @updatedAt @db.Timestamptz
+  deletedAt   DateTime?         @db.Timestamptz
+
+  household Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  client    BusinessClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@unique([householdId, kind, number])
+  @@index([householdId, revision])
+  @@map("business_documents")
+}
+
+model BusinessCounter {
+  householdId String          @db.Uuid
+  kind        BusinessDocKind
+  /// Próximo número a asignar.
+  next        Int             @default(1)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@id([householdId, kind])
+  @@map("business_counters")
 }

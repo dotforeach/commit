@@ -1,0 +1,48 @@
+{
+ "passphrase": "clave de prueba ñandú 123",
+ "userId": "0198a1b2-0000-7000-8000-000000000001",
+ "householdId": "0198a1b2-0000-7000-8000-000000000002",
+ "keyVersion": 1,
+ "accId": "0198a1b2-0000-7000-8000-000000000003",
+ "payload": {
+  "name": "Cuenta Ñ",
+  "initialBalance": "1500.25",
+  "institution": null,
+  "color": null,
+  "icon": null,
+  "includeInNetWorth": true
+ },
+ "payloadB64": "AXieY6HOKjRZH7gMHB8UiRVCUk16xQqPtiXECnsPb3NaUAR6j8emoqgJFlmMu7pGy9jZKmf9a8pcTNR2gSBVOE0Nbi4byUC13JLuZr0XPuQn420GfAQ2iP6IgqTY9iqTkh3rGcFGJDvCQ2yi6wkN8b83lx6/JQTO19i7f4MUSUu/yPM9Srsbp7Vp1TOTQqRCIevAvXDxk5EdxdGd1A==",
+ "me": {
+  "keys": {
+   "keyVersion": 1,
+   "publicKey": "M6TVt63TyHwqcmDWO7bjnCnC1iaXLpeyXUv2Ggak3Rk=",
+   "signingPublicKey": "5ykQzVMGcuyyR6zngAPVqOmEhkHAFE0d311+EgfIFSM=",
+   "encryptedPrivateKeys": "AYILgyKI//PcLRvLHVG4Lsi3kxEogXnLk/re58awHn8B46tDT7pMzYcQ6vi7mew5slP6sdBQeqFI5NLsHfEfo9aNAMgeTCvE5vCSJGJ644YqE+EYmyg+uSwrjH9hxyJqo+Gth9vw2xLoQkRAt9V8WqfRLoJRIyqaAzMk7DTFI3jmq5LZcyWHdyo=",
+   "kdfSalt": "q7iG3DYkCrcmcCa2kg4fQg==",
+   "kdfParams": {
+    "alg": "argon2id13",
+    "opsLimit": 3,
+    "memLimit": 134217728
+   },
+   "pqPublicKey": "5yYND9V8ZrmtVsJe5WZoP6AWL2J985MgA+W5A6YmFtc/i5bJsTRSvoAiHeVqElWZeWOGWlA4hauoj1LFeZwtaMYnwGiPeut+ZnuPzYI5wrdUyNU5wSoOW3J9xmgRbuUY2OE0m/Q0LIDDfiaV3yhpIHYlPSV2rbyW7QmFBUlIcDB+qaV7hYNYVHN+G+yivBqFGVKRFgcXCEuOTQl6yNR1W9lFm0c7YscKlOg1GykQLjGa3Zm4dGla20xKFQVGsoVbQ2B9mxoDDcsufnAXCvh4nZc3oSChfmmEvhark1MqIETBpisSaHlpthV/hxALRkZMfOpZjZQbGOYFhLhNHQazOng3UItv8nw6ujo+IBzDrTuvgtTC8xgmwEOeqQqf/TPGmTGVPjHPd2M83GvCfMIRJPkELoDFW3x7dipx2cpvLJXGU5udMXNVxkleZOV5StPK2labUBvBlQVSqyGq45KmLNW2CmF7mOSHqZDLslA6WOGk7rqMoTRMslxgvnO5MOAU+VB86KJ2gYcIHlIiELl9D6xSM9Z41JqU01eGevwL4yd+gYA9RslgqlTMSYwhOvDJAjjAJVJT2sCErRa4UWiZ96uxy7x7DUMedJVR+GpR+FIFkTlR7SsEdEYRCOdMOrQyF3a9b3IgR3GZ1zsj/FxFFSuDt0Chx0g1wEeCZ/WvHTBjUeeKN0WunqVDSaEnSykiYKTFfmDJFdLCPdF5rgomwSGXwftNd8wIuHAPVVFn3AXCSJEuWlVKeFo1NdVi5MoYFemX9biRuOgMn8GaHuFtBsya/pJSQHBXqNdbtGlUF+FFRapyiOV35DlC0+gNYvcb/+c0JvBKvdxHAhOXN3VtmxgZckQ9hMVfZLWCwAiFPheOWmNIYpMqI2erOUtOF6Km/INqEpRHZcFgcqm5ImwATmwkl9QuG8lz8CYXa1iCAwtUlRgMnnKKFPmZLRWcG5tKFYyJoZgS0fVbm+k7KSE1R+sra4GnCUGXYtVyx+dOr8lE6QWiKgqLttgRPDFg5Gp/Y8VeUSbMaVGRAMXIC9nK1qQiyQG+1Vtu29GbPPQwjwHBAmokYCineACc69Ustxs0x6Co7Cw9XLATNtpua5hFXxSpAbQXcXzBsyC8hpVGO+wvLvbD3cGzFJSFhDhn2LZwftyveBbFqSd3tVXLlpeyDRsy1Gm78sVskgi0bGeqdBtdsoCETIhpcwOI5iJKo0BkZsSKKbiWEil+0sZ7YgMBCvuurdcJgKpiWWoJAEhnuChEmUJF1LRjPpYEMRJ0iyTLuLKXSMzF7LAzKjSAeOtHW1l+qFCXu9ksE8lnpKZ4PGOGvRCELKodKgG5QwCT3rkapkV8XHgT4YkjIut3Y+WVt3Z6DzRN6aRY0ihnFwovOXFmebi2IwgNS2vJhPtF0+tquEmfL4NpblYs9rrMO4sty6Cf1PqF+2LFjwR1wFcJPmw7KgFZyyLEmjylNAxURVOalfxXVBaZwaoIPbt3hyHK2pBbuDdRB8lU3cAeRjYDk1e1Cqtvtcu7Reqy9GTFBTmxT0lA4IQdspjluEvqZAEYgO1bz37zSojpsJ+kT1s374PtBy7A11+3V3r4kVkfLN+5XL87QxX7bj9WSmBwoH46VQ==",
+   "pqPublicKeySignature": "L1OtQA8mw+UPYL+5MbQs9iWVrKc3kINJyuOGMgQTPiHOtalCQXXVIJ/YiNh+WpoUXVyfDTNa6587iQ3p9JC3BA==",
+   "pqEncryptedSeed": "AZFqbypkxL8rkO4rIrH9Liibd8l0iCzvttGR8i4rahH3ILd3PWQ4gHBVbcC1roAdjBBfSa5STSBH4Y9JkAeQcm+Ea8rLlLu3yA=="
+  }
+ },
+ "householdKey": "31zoIvCcoaz9a4/diEppM67ksxZutHHwmV8ACVW5P7k=",
+ "wrap": {
+  "wrappedKeyPq": "Amb83Bi9q1IwFpTWvVe/QtohOc5d1BNWwXIr2RD5LCpXyDXc9ms/shLd4FTkkmILINdJOfVA1zXHpaqu2G6/YgWdhWLbxiflMX+T4vKBmVVDTqVblu+8n5VQUo1cb7zgI+CKEDlhY2AqvPUseHOaMsMZSyDqpt+kGWLgeXEuD7y63lVHTWyRtiTyN6+/4xhkqP5YxZDz/UWYa8QecuqzjxGttmO1bwCnqYh08TSAx2hPK/xD0rA7wWOwFiCui8u9pE+ABcQtu75QlgO5BEaGxhnStPOdQ54QHog3LGYs66o/O0bqcKRyHVLgFgve+vUk3+qMlsHUWTw+400vXEPdSYCQP0keJIS4t22YwpawLZKYgP8oDns+A/MtWT64WB8vBue21f+Fe272E664tI308jTwqZy+U/1Vwcsme/KLlG8/1exMWYKRKmr45YwgxiDZzYlbEWJ2BHuRuvoDQKr6rpuIIHoeDmkHAkAuQocFqaIazPgsUVPUOadgDLvBplRH9O5V0ek60HdgnsDljDumkOKhIukC1VkiNnoR50iF56XU5ofKYudVID1qXyraaJXxyBpkv1HbwC9ipkoNRQUWYORIxl0zlUPU+IoyzbO0qZvrgAclqDC13Bll1+Po7Cs4Oeb3CQ0WYttNAfkX/+v70y04q5dXEmzYal/Gzw2nEY+aMn7ug1JYByB2Alw/s9kQ4Fxd6Qaj+Mapm4K5DN/8Zb+i+j71Aj1sGJUYcij7yLTAjWN7GWFpnfWbpDCGPyV6cMWT2MSN6rpBXWqgBomCeHNnnoWUmoYnFnbiWY6NiFbNCXFUwdcKzWmRp3hV0akkhwAFQUwiE/FNLuKr/Hnpldt91WENrAhI1b2ckQl/W1tDivHM70hmhSzh9dSVlo3AxYqeCpOxQrC4P4PSBLu29gGM72r7HEkn5yBEX3VbgwotaO37BsxImLN0rz59Z6Cs3ZvANWaMfvfLR/5FScWOOuZcnTTJSIxHHawY+XU0Ar+0zVETNee3Wjy48xthEpVzF9jPoG1SQkFqaTCcY5JkEtFMHPkbUrgglyISt22j+Ght8M2ZdM5wkIpAHbOp9ZZmONN6heVJueDjAVrUxAnznTR+OK4ISGKhL+CvqWHhYQmrgq8pw4Hz9tKPFthYdd6qufOYJVRkSBXstBc7OjvKHeW6tfr3LXzETgTDDU4cqIE2ENMNGetTAcx1PlQkuAAZzDXv6FJSSnEboW6q2LJLQ2Rk3M6pd/O/YtUUqzOOcs6W9lMNAGKxBVjHA/74+q7gJmEP6n6btUDRBIQQ78zLXMfGSY20VNDJTPbziAE9z7AZvyZyzbhRBTr+D9RMvSBkreqU2L3DwPwmMrI84jj3wuj3/yv9DvCXWOdApaSjaIapKMgiUUhppD1D/WCdcO/xNSI6zAUJVErcWcWNcRNI7QebwniYAF3+jfZPHKruej5m9iMvTJ8ejNo+J4m3DGdsQ0Lci4HJm9JngKqMVgCHPVABf5/WsL3cc8PfzaomChCFo2AeLbfw5NpV1rFX5Kw/7ADc5UT3X9k4H67hpZGNzypHD5uPhhdxst+LARK4KLZ14MkXzFxwEmQv",
+  "signaturePq": "ZeoecpYFSJJ1lB6/9lvEecCpflQ7fFoBetowVbVrQ/oLjvj4l2BGuDPzcICqhWNQDS+GPuLSlwwspB2yr/yBDw==",
+  "wrappedKey": "MVFUVgcos1aOG6GVhEkhtWhVbqBmwwFy2Q8yNOtNxUz2aM3LmV0He4zAoefTlLY7WVeyyM9GS5tKIrT7uYfCMC9hMqc2LXTy5U52+AZ/ovc=",
+  "signature": "LG6bX7SzgqsJcgS+z4O2z4XvkvRb4NTdv7Dsh5wT3oINN1L5wtv6iQwyjpfUM8fFHGADkgJtz9ElvehrS7SyAA=="
+ },
+ "boxMsg": {
+  "blob": "xbMJPNKO2GKtpPKzsSCtZg/dJVC+4cEmduM+f3gAE4RTi2ziDnud0JujDvY=",
+  "peerPublicKey": "zlYoCTHJBJMWwFc6fQ015Ql9GTRKsHGUXPRA8WtcNig=",
+  "peerSecretKey": "ra25HxLbJOo1VmvdKN5araAf4tLclqRDiNMy/V7Q82Q=",
+  "mePublicKey": "M6TVt63TyHwqcmDWO7bjnCnC1iaXLpeyXUv2Ggak3Rk=",
+  "text": "hola"
+ },
+ "kekHex": "e3c11d347ad568b8df05fe151fc63d2459e5fc1366438e1004383797f6fc7e29"
+}

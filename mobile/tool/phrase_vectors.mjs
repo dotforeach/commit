@@ -1,0 +1,10 @@
+import { entropyToMnemonic, mnemonicToEntropy } from '@scure/bip39';
+import { wordlist } from '@scure/bip39/wordlists/spanish.js';
+import _s from 'libsodium-wrappers-sumo';
+await _s.ready; const s = _s;
+const entropy = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 255);
+const phrase = entropyToMnemonic(entropy, wordlist).split(' ');
+const salt = Uint8Array.from({ length: 16 }, (_, i) => i + 1);
+const key = s.crypto_generichash(32, mnemonicToEntropy(phrase.join(' '), wordlist), salt);
+const hex = (b) => Buffer.from(b).toString('hex');
+console.log(JSON.stringify({ entropy: hex(entropy), phrase, salt: hex(salt), key: hex(key) }));
