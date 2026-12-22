@@ -24,11 +24,17 @@ class Client extends Party {
 }
 
 class Issuer extends Party {
-  const Issuer({required this.id, required this.revision, super.name, super.taxId, super.email, super.phone, super.address, this.defaultTaxPct = '7', this.defaultTerms = ''});
+  const Issuer({required this.id, required this.revision, super.name, super.taxId, super.email, super.phone, super.address, this.defaultTaxPct = '7', this.defaultTerms = '', this.template = 'classic', this.palette = 'black'});
   final String id, revision, defaultTaxPct, defaultTerms;
 
+  /// Plantilla de los documentos (nombre de PdfTemplate), la misma en la web y en la app.
+  final String template;
+
+  /// Color de los documentos (nombre de PdfPalette).
+  final String palette;
+
   @override
-  Map<String, dynamic> toJson() => {...super.toJson(), 'defaultTaxPct': defaultTaxPct, 'defaultTerms': defaultTerms};
+  Map<String, dynamic> toJson() => {...super.toJson(), 'defaultTaxPct': defaultTaxPct, 'defaultTerms': defaultTerms, 'template': template, 'palette': palette};
 }
 
 class DocItem {
@@ -181,7 +187,7 @@ extension BusinessRepo on HouseholdRepository {
       final party = Party.fromJson(p);
       final rev = c['revision'].toString();
       if (c['isIssuer'] == true) {
-        issuer = Issuer(id: cid, revision: rev, name: party.name, taxId: party.taxId, email: party.email, phone: party.phone, address: party.address, defaultTaxPct: '${p['defaultTaxPct'] ?? '7'}', defaultTerms: '${p['defaultTerms'] ?? ''}');
+        issuer = Issuer(id: cid, revision: rev, name: party.name, taxId: party.taxId, email: party.email, phone: party.phone, address: party.address, defaultTaxPct: '${p['defaultTaxPct'] ?? '7'}', defaultTerms: '${p['defaultTerms'] ?? ''}', template: '${p['template'] ?? 'classic'}', palette: '${p['palette'] ?? 'black'}');
       } else {
         clients.add(Client(id: cid, revision: rev, name: party.name, taxId: party.taxId, email: party.email, phone: party.phone, address: party.address, notes: party.notes));
       }

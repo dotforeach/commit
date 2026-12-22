@@ -9,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CurrenciesService } from '../../../core/currencies/currencies.service';
 import { fromIsoDate, toIsoDate } from '../../../core/dates/dates';
 import { HouseholdContextService } from '../../../core/households/household-context.service';
@@ -17,6 +17,7 @@ import { compareDecimals, parseDecimalInput, toInputValue } from '../../../core/
 import type { Amortization } from '../debt-math';
 import { CRITICAL_KINDS, isCritical, type Debt, type DebtDraft, type DebtKind, type DebtStatus, type RateType } from '../debt.model';
 import { DebtsService } from '../debts.service';
+import { AccountsService } from '../../accounts/accounts.service';
 
 const amount = (required: boolean) => (c: AbstractControl<string>): ValidationErrors | null => {
   if (!c.value?.trim()) return required ? { required: true } : null;
@@ -50,6 +51,8 @@ export const fractionToPercent = (fraction: string) => shiftPoint(fraction, -2);
 })
 export class DebtDialog {
   private readonly debts = inject(DebtsService);
+  private readonly accounts = inject(AccountsService);
+  private readonly transloco = inject(TranslocoService);
   private readonly ref = inject(MatDialogRef<DebtDialog>);
   readonly currencies = inject(CurrenciesService);
   readonly editing = inject<Debt | null>(MAT_DIALOG_DATA, { optional: true });
@@ -78,9 +81,19 @@ export class DebtDialog {
     minimumPayment: [this.e?.minimumPayment ? toInputValue(this.e.minimumPayment) : '', amount(false)],
     status: [this.e?.status ?? ('ACTIVE' as DebtStatus)],
     critical: [this.e ? isCritical(this.e) : false],
+    /** Solo al crear: cuenta donde entró la plata ('' = no entró dinero ahora). */
+    receivedIn: [''],
   });
 
+  /** Cuentas que pueden recibir el préstamo: las de la moneda de la deuda que no son de deuda. */
+  receivingAccounts() {
+    const currency = this.form.controls.currency.value;
+    return this.accounts.active().filter((a) => a.currency === currency && a.type !== 'CREDIT_CARD' && a.type !== 'LOAN');
+  }
+
   constructor() {
+    if (!this.e) void this.accounts.load().catch(() => undefined);
+    this.form.controls.currency.valueChanges.subscribe(() => this.form.controls.receivedIn.setValue(''));
     // Mientras la persona no toque la casilla, sigue al tipo (hipoteca, auto e impuestos: críticas).
     this.form.controls.kind.valueChanges.subscribe((kind) => {
       if (!this.form.controls.critical.dirty) this.form.controls.critical.setValue(CRITICAL_KINDS.includes(kind));
@@ -113,7 +126,10 @@ export class DebtDialog {
     };
     try {
       if (this.e) await this.debts.update(this.e, draft);
-      else await this.debts.create(draft);
+      else {
+        const description = this.transloco.translate('debts.received.description', { name: draft.name });
+        await this.debts.create(draft, v.receivedIn ? { accountId: v.receivedIn, description } : undefined);
+      }
       this.ref.close(true);
     } catch (err) {
       this.error.set(err instanceof HttpErrorResponse && err.status === 409 ? 'errors.conflict' : 'errors.generic');

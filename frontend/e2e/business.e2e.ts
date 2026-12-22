@@ -92,4 +92,11 @@ test('negocio: activar, cliente, cotización → documento de cobro → cobro co
   await expect(sheet).toContainText('Estudio Emi');
   await expect(sheet).toContainText('$321.00');
   await expect(sheet).toContainText('No es una factura fiscal');
+
+  // Plantillas: la de "Mi negocio" por defecto, y se puede cambiar en la vista
+  await expect(sheet).toHaveClass(/classic/);
+  await page.getByTestId('template-modern').click();
+  await expect(sheet).toHaveClass(/modern/);
+  await page.getByTestId('palette-red').click();
+  await expect(page.getByTestId('doc-sheet').locator('.top')).toHaveCSS('background-color', 'rgb(179, 38, 30)');
 });

@@ -37,6 +37,18 @@
           </mat-select>
         </mat-form-field>
       </div>
+      @if (!editing) {
+        <mat-form-field>
+          <mat-label>{{ t('received.account') }}</mat-label>
+          <mat-select formControlName="receivedIn" data-testid="debt-received-in">
+            <mat-option value="">{{ t('received.none') }}</mat-option>
+            @for (a of receivingAccounts(); track a.id) {
+              <mat-option [value]="a.id">{{ a.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ t('received.hint') }}</mat-hint>
+        </mat-form-field>
+      }
       <div class="row">
         <mat-form-field>
           <mat-label>{{ t('fields.annualRate') }}</mat-label>

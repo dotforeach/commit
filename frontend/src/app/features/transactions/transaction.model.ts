@@ -2,6 +2,8 @@ export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER_OUT' | 'TRANSFER_
 
 /** Contenido cifrado. `amount` siempre positivo (el signo lo da el tipo). */
 export interface TransactionPayload {
+  /** Dinero recibido por una deuda (ajuste de entrada): suma a lo disponible, pero no es un ingreso. */
+  loanDebtId?: string;
   amount: string;
   description: string;
   notes: string | null;

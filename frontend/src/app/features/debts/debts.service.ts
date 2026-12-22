@@ -53,9 +53,31 @@ export class DebtsService {
     this.loaded = true;
   }
 
-  async create(draft: DebtDraft) {
+  /**
+   * Crea la deuda. Con `received`, además suma el monto a esa cuenta como dinero prestado (no es un
+   * ingreso); si eso falla, la deuda no queda a medias.
+   */
+  async create(draft: DebtDraft, received?: { accountId: string; description: string }) {
     const id = uuidv7();
-    this.upsert(await this.decrypt(await firstValueFrom(this.http.post<DebtDto>(this.base(), { id, ...(await this.encrypt(id, draft)) }))));
+    const debt = await this.decrypt(await firstValueFrom(this.http.post<DebtDto>(this.base(), { id, ...(await this.encrypt(id, draft)) })));
+    this.upsert(debt);
+    if (!received) return;
+    try {
+      await this.transactions.createSingle({
+        type: 'ADJUSTMENT_IN',
+        accountId: received.accountId,
+        categoryId: null,
+        date: draft.startDate,
+        amount: draft.originalAmount,
+        description: received.description,
+        notes: null,
+        loanDebtId: id,
+      });
+    } catch (error) {
+      await this.remove(debt);
+      throw error;
+    }
+    await this.transactions.load();
   }
 
   async update(debt: Debt, draft: DebtDraft) {

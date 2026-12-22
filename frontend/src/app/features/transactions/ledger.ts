@@ -66,24 +66,30 @@ export interface CurrencyTotals {
   currency: string;
   income: string;
   expense: string;
+  /** Dinero recibido por deudas. */
+  borrowed: string;
   net: string;
 }
 
-/** Ingresos y gastos del período por moneda (las transferencias y ajustes no cuentan). */
+/**
+ * Ingresos y gastos del período por moneda (las transferencias y ajustes no cuentan). Lo prestado
+ * no es ingreso, pero sí suma al resultado: la plata está disponible.
+ */
 export function totalsByCurrency(transactions: Transaction[], currencyOf: (accountId: string) => string): CurrencyTotals[] {
-  const acc = new Map<string, { income: string[]; expense: string[] }>();
+  const acc = new Map<string, { income: string[]; expense: string[]; borrowed: string[] }>();
   for (const t of transactions) {
-    if (t.type !== 'INCOME' && t.type !== 'EXPENSE') continue;
+    if (t.type !== 'INCOME' && t.type !== 'EXPENSE' && !t.loanDebtId) continue;
     const currency = currencyOf(t.accountId);
-    const bucket = acc.get(currency) ?? { income: [], expense: [] };
-    (t.type === 'INCOME' ? bucket.income : bucket.expense).push(t.amount);
+    const bucket = acc.get(currency) ?? { income: [], expense: [], borrowed: [] };
+    (t.loanDebtId ? bucket.borrowed : t.type === 'INCOME' ? bucket.income : bucket.expense).push(t.amount);
     acc.set(currency, bucket);
   }
   return [...acc.entries()]
     .map(([currency, b]) => {
       const income = addDecimals(...b.income);
       const expense = addDecimals(...b.expense);
-      return { currency, income, expense, net: subDecimals(income, expense) };
+      const borrowed = addDecimals(...b.borrowed);
+      return { currency, income, expense, borrowed, net: addDecimals(subDecimals(income, expense), borrowed) };
     })
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }

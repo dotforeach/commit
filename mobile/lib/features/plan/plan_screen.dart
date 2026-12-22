@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,6 +60,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               Expanded(child: AmountPill(label: 'Disponible', value: money(s.available, base), kind: PillKind.neutral)),
             ],
           ),
+          if (s.borrowed != '0') Padding(padding: const EdgeInsets.only(top: 8), child: Text('Disponible incluye ${money(s.borrowed, base)} prestado, que no cuenta como ingreso.', style: Theme.of(context).textTheme.bodySmall)),
           const SizedBox(height: 28),
           _periodPicker(context),
           const SizedBox(height: 6),
@@ -98,7 +101,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         ),
         if (_menuOpen) ...[
           Positioned.fill(child: GestureDetector(onTap: () => setState(() => _menuOpen = false), child: const ColoredBox(color: Colors.transparent))),
-          Positioned(left: 20, bottom: 104, child: _PlanViewsMenu(onClose: () => setState(() => _menuOpen = false))),
+          // Acotado entre la barra de estado y el botón flotante: si no cabe, el menú se desplaza.
+          Positioned(
+            left: 20,
+            top: MediaQuery.paddingOf(context).top + 12,
+            bottom: MediaQuery.paddingOf(context).bottom + 88,
+            child: Align(alignment: Alignment.bottomLeft, child: _PlanViewsMenu(onClose: () => setState(() => _menuOpen = false))),
+          ),
         ],
       ],
     );
@@ -191,9 +200,10 @@ class _PlanViewsMenu extends ConsumerWidget {
       elevation: 10,
       borderRadius: BorderRadius.circular(32),
       color: Theme.of(context).colorScheme.surface,
+      clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        width: MediaQuery.sizeOf(context).width * .68,
-        child: Padding(
+        width: math.min(MediaQuery.sizeOf(context).width * .68, 360),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,

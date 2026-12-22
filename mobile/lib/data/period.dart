@@ -60,25 +60,34 @@ class CategoryTotal {
 }
 
 class PeriodSummary {
-  const PeriodSummary({required this.income, required this.expense, required this.incomeByCategory, required this.expenseByCategory});
+  const PeriodSummary({required this.income, required this.expense, required this.incomeByCategory, required this.expenseByCategory, this.borrowed = '0'});
   final String income;
   final String expense;
   final List<CategoryTotal> incomeByCategory;
   final List<CategoryTotal> expenseByCategory;
-  String get available => subDecimals(income, expense);
+  /// Dinero recibido por deudas en el período: no es ingreso, pero está disponible.
+  final String borrowed;
+  String get available => addDecimals([subDecimals(income, expense), borrowed]);
 }
 
-/// Ingresos y gastos del período en la moneda base del hogar (transferencias y ajustes no cuentan;
+/// Ingresos, gastos y préstamos recibidos del período en la moneda base del hogar (transferencias y
+/// ajustes no cuentan como ingreso ni gasto;
 /// los de otras monedas se convierten con [convert]; sin cotización se dejan fuera).
 PeriodSummary summarize(List<Transaction> txs, DateRange range, String Function(String accountId) currencyOf, String baseCurrency, {String? Function(String amount, String from, String to)? convert}) {
   final inc = <String?, List<String>>{};
   final exp = <String?, List<String>>{};
+  final borrowed = <String>[];
   for (final t in txs) {
-    if (t.type != TxType.income && t.type != TxType.expense) continue;
+    final isLoan = t.loanDebtId != null;
+    if (!isLoan && t.type != TxType.income && t.type != TxType.expense) continue;
     if (!range.contains(t.date)) continue;
     final from = currencyOf(t.accountId);
     final amount = from == baseCurrency ? t.amount : (convert == null ? null : convert(t.amount, from, baseCurrency));
     if (amount == null) continue; // sin cotización: no se suma
+    if (isLoan) {
+      borrowed.add(amount);
+      continue;
+    }
     ((t.type == TxType.income) ? inc : exp).putIfAbsent(t.categoryId, () => []).add(amount);
   }
   List<CategoryTotal> pack(Map<String?, List<String>> m) =>
@@ -90,5 +99,6 @@ PeriodSummary summarize(List<Transaction> txs, DateRange range, String Function(
     expense: addDecimals([for (final c in expenseBy) c.total]),
     incomeByCategory: incomeBy,
     expenseByCategory: expenseBy,
+    borrowed: addDecimals(borrowed),
   );
 }

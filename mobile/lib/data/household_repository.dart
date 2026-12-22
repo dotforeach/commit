@@ -160,6 +160,7 @@ class HouseholdRepository {
       amount: p['amount'] as String,
       description: (p['description'] as String?) ?? '',
       notes: p['notes'] as String?,
+      loanDebtId: p['loanDebtId'] as String?,
       transferGroupId: j['transferGroupId'] as String?,
       debtId: j['debtId'] as String?,
       installmentPlanId: j['installmentPlanId'] as String?,
@@ -196,9 +197,10 @@ class HouseholdRepository {
     required String amount,
     required String description,
     String? notes,
+    String? loanDebtId,
   }) async {
     final rowId = newId();
-    final sealed = seal('transactions', rowId, {'amount': amount, 'description': description, 'notes': notes});
+    final sealed = seal('transactions', rowId, {'amount': amount, 'description': description, 'notes': notes, 'loanDebtId': ?loanDebtId});
     final res = await api.post(_path('transactions'), {
       'items': [
         {
@@ -459,9 +461,26 @@ class HouseholdRepository {
     };
   }
 
-  Future<void> createDebt(DebtDraft d) {
+  /// Crea la deuda. Con [receivedIn], además suma el monto a esa cuenta como dinero prestado (no es
+  /// un ingreso); si eso falla, la deuda no queda a medias.
+  Future<void> createDebt(DebtDraft d, {String? receivedIn}) async {
     final rowId = newId();
-    return api.post(_path('debts'), {'id': rowId, ..._debtBody(rowId, d)});
+    final created = await api.post(_path('debts'), {'id': rowId, ..._debtBody(rowId, d)}) as Map<String, dynamic>;
+    if (receivedIn == null) return;
+    try {
+      await createTransaction(
+        type: TxType.adjustmentIn,
+        accountId: receivedIn,
+        categoryId: null,
+        date: d.startDate,
+        amount: d.originalAmount,
+        description: 'Préstamo: ${d.name}',
+        loanDebtId: rowId,
+      );
+    } catch (_) {
+      await api.delete(_path('debts/$rowId'), query: {'expectedRevision': created['revision'].toString()});
+      rethrow;
+    }
   }
 
   Future<void> updateDebt(Debt debt, DebtDraft d) => api.put(_path('debts/${debt.id}'), {'expectedRevision': debt.revision, ..._debtBody(debt.id, d)});

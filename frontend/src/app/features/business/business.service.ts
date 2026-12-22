@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { v7 as uuidv7 } from 'uuid';
 import { KeyVaultService } from '../../core/crypto/key-vault.service';
 import { HouseholdContextService } from '../../core/households/household-context.service';
+import { DOC_PALETTE_NAMES, DOC_TEMPLATES } from './business.model';
 import type {
   BusinessDocument,
   Client,
@@ -161,4 +162,4 @@ export class BusinessService {
   }
 }
 
-const withIssuerDefaults = (p: PartyPayload & Partial<IssuerPayload>): IssuerPayload => ({ ...p, defaultTaxPct: p.defaultTaxPct ?? '7', defaultTerms: p.defaultTerms ?? '' });
+const withIssuerDefaults = (p: PartyPayload & Partial<IssuerPayload>): IssuerPayload => ({ ...p, defaultTaxPct: p.defaultTaxPct ?? '7', defaultTerms: p.defaultTerms ?? '', template: DOC_TEMPLATES.find((t) => t === p.template) ?? 'classic', palette: DOC_PALETTE_NAMES.find((c) => c === p.palette) ?? 'black' });

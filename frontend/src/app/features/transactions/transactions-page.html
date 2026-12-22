@@ -49,6 +49,9 @@
           <mat-card appearance="outlined" class="total" [attr.data-currency]="tot.currency">
             <div><span class="label">{{ t('income') }}</span><span class="pos">{{ moneyIn(tot.income, tot.currency) }}</span></div>
             <div><span class="label">{{ t('expense') }}</span><span class="neg">{{ moneyIn(tot.expense, tot.currency) }}</span></div>
+            @if (tot.borrowed !== '0') {
+              <div data-testid="borrowed"><span class="label">{{ t('borrowed') }}</span><span class="pos">{{ moneyIn(tot.borrowed, tot.currency) }}</span></div>
+            }
             <div><span class="label">{{ t('net') }}</span><strong>{{ moneyIn(tot.net, tot.currency) }}</strong></div>
           </mat-card>
         }
@@ -77,11 +80,14 @@
                   @if (e.tx.debtId) {
                     <span class="badge">{{ t('debtPayment') }}</span>
                   }
+                  @if (e.tx.loanDebtId) {
+                    <span class="badge">{{ t('loanReceived') }}</span>
+                  }
                 </span>
                 <span class="meta">{{ category(e.tx)?.name ?? t('uncategorized') }} · {{ accountName(e.tx.accountId) }}</span>
               </div>
-              <span class="amount" [class.pos]="e.tx.type === 'INCOME'" [class.neg]="e.tx.type === 'EXPENSE'">
-                {{ money(e.tx.amount, e.tx.accountId, e.tx.type === 'INCOME' ? '+' : '-') }}
+              <span class="amount" [class.pos]="isInflow(e.tx)" [class.neg]="e.tx.type === 'EXPENSE'">
+                {{ money(e.tx.amount, e.tx.accountId, isInflow(e.tx) ? '+' : '-') }}
               </span>
               <ng-container *ngTemplateOutlet="actions; context: { $implicit: e, label: e.tx.description }" />
             </li>

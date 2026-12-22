@@ -531,6 +531,8 @@
     "fromRecurring": "Generado por un recurrente",
     "inInstallments": "en {{n}} cuotas",
     "debtPayment": "pago de deuda",
+    "loanReceived": "préstamo recibido",
+    "borrowed": "Prestado",
     "types": {
       "INCOME": "Ingreso",
       "EXPENSE": "Gasto",
@@ -739,6 +741,12 @@
   },
   "debts": {
     "title": "Deudas y tarjetas",
+    "received": {
+      "account": "¿En qué cuenta recibiste el dinero?",
+      "none": "No recibí dinero ahora",
+      "hint": "Suma el monto a esa cuenta, sin contarlo como ingreso.",
+      "description": "Préstamo: {{name}}"
+    },
     "subtitle": "Préstamos, cuotas y resúmenes: cuánto debes, cuándo vence y cómo salir más rápido.",
     "new": "Nueva deuda",
     "activeTitle": "Préstamos y deudas",
@@ -763,7 +771,7 @@
     },
     "deleteDialog": {
       "title": "Eliminar deuda",
-      "message": "¿Eliminar «{{name}}»? Los movimientos de los pagos se conservan.",
+      "message": "¿Eliminar «{{name}}»? Sus movimientos (pagos y dinero recibido) se conservan.",
       "documents": "Se borran los documentos de la deuda ({{n}}).",
       "confirm": "Eliminar",
       "cancel": "Cancelar"
@@ -2436,7 +2444,21 @@
       "defaultTax": "Impuesto por defecto (ITBMS)",
       "defaultTaxHint": "Se propone en cada línea; puedes cambiarlo.",
       "terms": "Condiciones y forma de pago",
-      "termsHint": "Sale al pie de tus documentos. Ej.: transferencia a cuenta…, vence en 30 días."
+      "termsHint": "Sale al pie de tus documentos. Ej.: transferencia a cuenta…, vence en 30 días.",
+      "template": "Plantilla",
+      "palette": "Colores"
+    },
+    "palette": {
+      "black": "Negro",
+      "blue": "Azul y negro",
+      "red": "Rojo y negro",
+      "green": "Verde y negro",
+      "indigo": "Índigo y negro"
+    },
+    "template": {
+      "classic": "Clásica",
+      "modern": "Moderna",
+      "minimal": "Minimalista"
     },
     "party": {
       "name": "Nombre o razón social",

@@ -217,14 +217,19 @@ class _MonthCard extends ConsumerWidget {
       child: s.when(
         loading: () => const SizedBox(height: 90, child: Center(child: CircularProgressIndicator())),
         error: (e, _) => ErrorBox(e, onRetry: () => refreshAll(ref)),
-        data: (v) => Row(
+        data: (v) => Column(
           children: [
-            Expanded(child: AmountPill(label: 'Ingresos', value: money(v.income, base), kind: PillKind.income, compact: true)),
-            const SizedBox(width: 6),
-            Expanded(child: AmountPill(label: 'Gastos', value: money(v.expense, base), kind: PillKind.expense, compact: true)),
-            const SizedBox(width: 6),
-            Expanded(child: AmountPill(label: 'Disponible', value: money(v.available, base), kind: PillKind.neutral, compact: true)),
-            const Icon(Icons.chevron_right),
+            Row(
+              children: [
+                Expanded(child: AmountPill(label: 'Ingresos', value: money(v.income, base), kind: PillKind.income, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: AmountPill(label: 'Gastos', value: money(v.expense, base), kind: PillKind.expense, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: AmountPill(label: 'Disponible', value: money(v.available, base), kind: PillKind.neutral, compact: true)),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            if (v.borrowed != '0') Padding(padding: const EdgeInsets.only(top: 8), child: Text('Disponible incluye ${money(v.borrowed, base)} prestado', style: Theme.of(context).textTheme.bodySmall)),
           ],
         ),
       ),
@@ -326,7 +331,7 @@ class LedgerRow extends StatelessWidget {
     final acc = accounts[t.accountId];
     return EntryRow(
       title: t.description.isEmpty ? (cat?.name ?? 'Movimiento') : t.description,
-      subtitle: '$date · ${cat?.name ?? acc?.name ?? ''}',
+      subtitle: '$date · ${t.loanDebtId != null ? 'Préstamo recibido' : cat?.name ?? acc?.name ?? ''}',
       amount: '${isIncome ? '+' : '−'}${money(t.amount, acc?.currency ?? 'USD')}',
       amountColor: isIncome ? Brand.income : Brand.expense,
       color: categoryColor(cat, isIncome ? Brand.income : Brand.expense),

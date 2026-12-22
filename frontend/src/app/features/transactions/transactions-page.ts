@@ -26,7 +26,7 @@ import { RecurringService } from '../recurring/recurring.service';
 import { InstallmentsService } from '../cards/installments.service';
 import { DebtsService } from '../debts/debts.service';
 import { TransactionDialog } from './transaction-dialog/transaction-dialog';
-import type { LedgerEntry, Transaction } from './transaction.model';
+import { INFLOW_TYPES, type LedgerEntry, type Transaction } from './transaction.model';
 import { TransactionsService } from './transactions.service';
 
 function shiftMonth(month: string, delta: number): string {
@@ -141,9 +141,13 @@ export class TransactionsPage implements OnInit {
     return formatMoney(amount, this.currencies.get(currency));
   }
 
-  /** Compras en cuotas y pagos de deudas no se editan: se eliminan y se vuelven a cargar. */
+  isInflow(t: Transaction) {
+    return INFLOW_TYPES.has(t.type);
+  }
+
+  /** Compras en cuotas, pagos de deudas y préstamos recibidos no se editan: se eliminan y se vuelven a cargar. */
   editable(e: LedgerEntry) {
-    return e.kind === 'transfer' || (!e.tx.installmentPlanId && !e.tx.debtId);
+    return e.kind === 'transfer' || (!e.tx.installmentPlanId && !e.tx.debtId && !e.tx.loanDebtId);
   }
 
   installmentsOf(planId: string) {

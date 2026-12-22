@@ -1,15 +1,17 @@
 # App móvil (Flutter) — estado y pendientes
 
 La app vive en `mobile/` y habla con el mismo backend que la web (cifrado de conocimiento cero, igual que la web).
-Versión actual: **1.5.0 (build 6)**. Se ve en el pie de Inicio, Ajustes y la pantalla de ingreso.
+Versión actual: **1.8.0 (build 10)**. Se ve en el pie de Inicio, Ajustes y la pantalla de ingreso.
 
 ## Qué incluye hoy
+
+- Deudas: al crear una se puede indicar en qué cuenta entró el dinero prestado (web y app). Suma al saldo y a lo disponible, sin contar como ingreso.
 Inicio, plan, movimientos, cuentas y tarjetas (ciclos y cuotas), presupuesto, deudas, ahorro y metas, recurrentes,
 patrimonio e inversiones, progreso, notificaciones, conversión de monedas y cotizaciones manuales, comprobantes
 adjuntos y bandeja de comprobantes (WhatsApp/foto), hogares compartidos (invitar, dar acceso, rotar, salir),
 mensajes (chat del hogar y privados), crear cuenta, recuperar con la frase, cambiar clave y frase, migración
 poscuántica, respaldo JSON/Excel/PDF, desbloqueo con huella o rostro, tablets (en horizontal usa casi todo el ancho; si no, columna centrada de 720 px), plantillas de PDF
-en Negocio (Clásica, Moderna, Minimalista; solo en la app) y foto de perfil (solo en el teléfono).
+en Negocio (Clásica, Moderna, Minimalista), con color a elegir (negro, azul, rojo, verde o índigo; las mismas en la web, y la de por defecto se guarda en "Mi negocio") y foto de perfil (solo en el teléfono).
 
 ## Cómo compilar
 ```bash

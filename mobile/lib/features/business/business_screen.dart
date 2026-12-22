@@ -12,7 +12,6 @@ import '../../data/business_pdf.dart';
 import '../../data/models.dart';
 import '../../data/period.dart';
 import '../../state/data.dart';
-import '../../state/settings.dart';
 import '../../ui/form_sheet.dart';
 import '../../ui/widgets.dart';
 import 'document_editor.dart';
@@ -176,10 +175,10 @@ class _Documents extends ConsumerWidget {
   Future<void> _share(BuildContext context, WidgetRef ref, BizDoc d) async {
     final money = ref.read(moneyProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final template = await _pickTemplate(context, ref);
-    if (template == null) return;
+    final style = await _pickStyle(context);
+    if (style == null) return;
     try {
-      final bytes = await businessPdf(d, (a) => money(a, d.currency), template: template);
+      final bytes = await businessPdf(d, (a) => money(a, d.currency), template: style.template, palette: style.palette);
       final dir = await getTemporaryDirectory();
       final name = '${d.kindLabel.toLowerCase().replaceAll(' ', '-')}-${d.number == null ? 'borrador' : docNumber(d.number)}.pdf';
       final file = File('${dir.path}/$name');
@@ -190,29 +189,45 @@ class _Documents extends ConsumerWidget {
     }
   }
 
-  /// Pregunta la plantilla (marca la última usada) y la recuerda. Devuelve null si se cierra la hoja.
-  Future<PdfTemplate?> _pickTemplate(BuildContext context, WidgetRef ref) async {
-    final current = PdfTemplate.byName(ref.read(settingsProvider).pdfTemplate);
-    final picked = await showModalBottomSheet<PdfTemplate>(
+  /// Pregunta color y plantilla, marcando los de "Mi negocio". Devuelve null si se cierra la hoja.
+  Future<({PdfTemplate template, PdfPalette palette})?> _pickStyle(BuildContext context) {
+    final current = PdfTemplate.byName(b.issuer?.template);
+    var palette = PdfPalette.byName(b.issuer?.palette);
+    return showModalBottomSheet<({PdfTemplate template, PdfPalette palette})>(
       context: context,
-      builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 8), child: Align(alignment: Alignment.centerLeft, child: Text('Elige la plantilla', style: Theme.of(c).textTheme.titleMedium))),
-            for (final option in PdfTemplate.values)
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: Text(option.label),
-                subtitle: Text(option.description),
-                trailing: option == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(c, option),
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setSheet) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 8), child: Text('Colores', style: Theme.of(c).textTheme.titleMedium)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final option in PdfPalette.values)
+                    ChoiceChip(
+                      avatar: CircleAvatar(backgroundColor: Color(option.argb)),
+                      label: Text(option.label),
+                      showCheckmark: false,
+                      selected: option == palette,
+                      onSelected: (_) => setSheet(() => palette = option),
+                    ),
+                ]),
               ),
-          ]),
+              Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 4), child: Text('Elige la plantilla', style: Theme.of(c).textTheme.titleMedium)),
+              for (final option in PdfTemplate.values)
+                ListTile(
+                  leading: Icon(Icons.description_outlined, color: Color(palette.argb)),
+                  title: Text(option.label),
+                  subtitle: Text(option.description),
+                  trailing: option == current ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(c, (template: option, palette: palette)),
+                ),
+            ]),
+          ),
         ),
       ),
     );
-    if (picked != null) await ref.read(settingsProvider.notifier).setPdfTemplate(picked.name);
-    return picked;
   }
 
   Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function() action) async {
@@ -417,6 +432,9 @@ class _PartyFormState extends ConsumerState<_PartyForm> {
   late final _tax = TextEditingController(text: widget.existingIssuer?.defaultTaxPct ?? '7');
   late final _terms = TextEditingController(text: widget.existingIssuer?.defaultTerms ?? '');
 
+  late PdfTemplate _template = PdfTemplate.byName(widget.existingIssuer?.template);
+  late PdfPalette _palette = PdfPalette.byName(widget.existingIssuer?.palette);
+
   @override
   Widget build(BuildContext context) {
     return FormSheet(
@@ -429,7 +447,7 @@ class _PartyFormState extends ConsumerState<_PartyForm> {
           if (widget.issuer) {
             await repo.saveIssuer(
               widget.existingIssuer,
-              Issuer(id: widget.existingIssuer?.id ?? '', revision: widget.existingIssuer?.revision ?? '0', name: name, taxId: _taxId.text.trim(), email: _email.text.trim(), phone: _phone.text.trim(), address: _address.text.trim(), defaultTaxPct: _tax.text.trim().isEmpty ? '0' : _tax.text.trim(), defaultTerms: _terms.text.trim()),
+              Issuer(id: widget.existingIssuer?.id ?? '', revision: widget.existingIssuer?.revision ?? '0', name: name, taxId: _taxId.text.trim(), email: _email.text.trim(), phone: _phone.text.trim(), address: _address.text.trim(), defaultTaxPct: _tax.text.trim().isEmpty ? '0' : _tax.text.trim(), defaultTerms: _terms.text.trim(), template: _template.name, palette: _palette.name),
             );
           } else {
             await repo.saveClient(widget.existingClient, Party(name: name, taxId: _taxId.text.trim(), email: _email.text.trim(), phone: _phone.text.trim(), address: _address.text.trim(), notes: _notes.text.trim()));
@@ -463,6 +481,23 @@ class _PartyFormState extends ConsumerState<_PartyForm> {
           TextField(controller: _tax, decoration: const InputDecoration(labelText: 'Impuesto por defecto (ITBMS)', suffixText: '%', helperText: 'Se propone en cada línea; puedes cambiarlo.'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
           gap(),
           TextField(controller: _terms, decoration: const InputDecoration(labelText: 'Condiciones y forma de pago', helperText: 'Sale al pie de tus documentos.'), maxLines: 3),
+          gap(),
+          DropdownButtonFormField<PdfTemplate>(
+            initialValue: _template,
+            decoration: const InputDecoration(labelText: 'Plantilla de documentos', helperText: 'La misma en la web y en la app.'),
+            items: [for (final option in PdfTemplate.values) DropdownMenuItem(value: option, child: Text(option.label))],
+            onChanged: (v) => _template = v ?? _template,
+          ),
+          gap(),
+          DropdownButtonFormField<PdfPalette>(
+            initialValue: _palette,
+            decoration: const InputDecoration(labelText: 'Colores de documentos'),
+            items: [
+              for (final option in PdfPalette.values)
+                DropdownMenuItem(value: option, child: Row(mainAxisSize: MainAxisSize.min, children: [CircleAvatar(radius: 8, backgroundColor: Color(option.argb)), const SizedBox(width: 10), Text(option.label)])),
+            ],
+            onChanged: (v) => _palette = v ?? _palette,
+          ),
         ] else
           TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Notas'), maxLines: 2),
       ],

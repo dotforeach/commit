@@ -11,12 +11,24 @@ export interface PartyPayload {
   notes: string;
 }
 
+/** Aspecto de los documentos. Los mismos nombres que usa la app (PdfTemplate). */
+export const DOC_TEMPLATES = ['classic', 'modern', 'minimal'] as const;
+export type DocTemplate = (typeof DOC_TEMPLATES)[number];
+
+/** Color que acompaña al negro en los documentos. Mismos nombres y tonos que la app (PdfPalette). */
+export const DOC_PALETTES = { black: '#1b1b1f', blue: '#1656a8', red: '#b3261e', green: '#1a6b45', indigo: '#33335c' } as const;
+export type DocPalette = keyof typeof DOC_PALETTES;
+export const DOC_PALETTE_NAMES = Object.keys(DOC_PALETTES) as DocPalette[];
+
 /** Perfil del negocio: además de sus datos, lo que se repite en cada documento. */
 export interface IssuerPayload extends PartyPayload {
   /** ITBMS u otro impuesto por defecto, en % ("7"). */
   defaultTaxPct: string;
   /** Condiciones y forma de pago que salen al pie. */
   defaultTerms: string;
+  /** Plantilla con la que salen los documentos, en la web y en la app. */
+  template: DocTemplate;
+  palette: DocPalette;
 }
 
 export interface DocItem {

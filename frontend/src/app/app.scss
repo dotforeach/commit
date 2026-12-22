@@ -205,3 +205,9 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+// Al imprimir (o guardar como PDF) sale solo el contenido: sin barras, avisos ni pie de la app.
+@media print {
+  mat-toolbar, .verify-banner, .offline, .bottom-nav, .more-panel, .more-backdrop, .footer { display: none !important; }
+  main.with-bottom-nav { padding-bottom: 0; }
+}

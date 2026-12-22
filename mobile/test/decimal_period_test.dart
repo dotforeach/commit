@@ -68,6 +68,12 @@ void main() {
       expect(s.available, '1829.17');
       expect(s.expenseByCategory.single.categoryId, 'insurance');
     });
+
+    test('lo prestado no es ingreso, pero queda disponible', () {
+      const loan = Transaction(id: 'l', accountId: 'a', categoryId: null, type: TxType.adjustmentIn, date: '2026-12-10', amount: '500', description: 'Préstamo', revision: '1', loanDebtId: 'd');
+      final s = summarize([loan, tx('e', TxType.expense, '80', '2026-12-11')], DateRange.of(PlanPeriod.month, anchor: anchor), (_) => 'PAB', 'PAB');
+      expect((s.income, s.expense, s.borrowed, s.available), ('0', '80', '500', '420'));
+    });
   });
 
   group('saldos y libro', () {

@@ -146,6 +146,16 @@ void main() {
     expect(open('goal_contributions', c['id'] as String, c['payload'] as String), {'amount': '-50', 'note': 'retiro'});
   });
 
+  test('deuda con dinero recibido: entra a la cuenta como ajuste marcado, no como ingreso', () async {
+    final before = rec.calls.length;
+    await repo.createDebt(const DebtDraft(name: 'Tío', kind: 'FAMILY_OR_FRIEND', currency: 'USD', originalAmount: '500', startDate: '2026-12-22'), receivedIn: acc);
+    final calls = rec.calls.sublist(before);
+    final debtId = (calls.first['body'] as Map<String, dynamic>)['id'] as String;
+    final t = (calls.last['body']['items'] as List).single as Map<String, dynamic>;
+    expect((t['type'], t['accountId'], t['date']), ('ADJUSTMENT_IN', acc, '2026-12-22'));
+    expect(open('transactions', t['id'] as String, t['payload'] as String), {'amount': '500', 'description': 'Préstamo: Tío', 'notes': null, 'loanDebtId': debtId});
+  });
+
   test('cotización manual: el monto viaja cifrado y el tipo de dólar se guarda en ajustes', () async {
     await repo.addManualRate(base: 'USD', quote: 'ARS', rateType: 'blue', date: '2026-12-22', rate: '1250.5');
     final b = rec.calls.last['body'] as Map<String, dynamic>;

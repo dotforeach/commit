@@ -18,6 +18,7 @@ export interface SingleDraft {
   amount: string;
   description: string;
   notes: string | null;
+  loanDebtId?: string;
 }
 
 /** Transferencia: lo que sale de una cuenta y lo que entra en otra (montos distintos si cambian de moneda). */
@@ -198,7 +199,7 @@ export class TransactionsService {
     id: string,
     d: { type: TransactionType; accountId: string; categoryId: string | null; date: string; transferGroupId: string | null } & TransactionPayload,
   ) {
-    const payload: TransactionPayload = { amount: d.amount, description: d.description, notes: d.notes };
+    const payload: TransactionPayload = { amount: d.amount, description: d.description, notes: d.notes, ...(d.loanDebtId ? { loanDebtId: d.loanDebtId } : {}) };
     return {
       id,
       accountId: d.accountId,

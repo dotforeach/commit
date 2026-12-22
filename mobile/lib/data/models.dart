@@ -105,8 +105,11 @@ class Transaction {
     this.transferGroupId,
     this.debtId,
     this.installmentPlanId,
+    this.loanDebtId,
   });
   final String? installmentPlanId;
+  /// Dinero recibido por una deuda: suma a lo disponible, pero no es un ingreso.
+  final String? loanDebtId;
   final String id;
   final String accountId;
   final String? categoryId;

@@ -18,11 +18,27 @@ enum PdfTemplate {
   static PdfTemplate byName(String? name) => values.asNameMap()[name] ?? classic;
 }
 
+/// Color que acompaña al negro. Mismos nombres y tonos que la web (DOC_PALETTES).
+enum PdfPalette {
+  black('Negro', 0xFF1B1B1F),
+  blue('Azul y negro', 0xFF1656A8),
+  red('Rojo y negro', 0xFFB3261E),
+  green('Verde y negro', 0xFF1A6B45),
+  indigo('Índigo y negro', 0xFF33335C);
+
+  const PdfPalette(this.label, this.argb);
+  final String label;
+  final int argb;
+
+  static PdfPalette byName(String? name) => values.asNameMap()[name] ?? black;
+}
+
 /// PDF de un documento comercial. `money(amount)` formatea con la moneda del documento.
-Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTemplate template = PdfTemplate.classic}) async {
+Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTemplate template = PdfTemplate.classic, PdfPalette palette = PdfPalette.black}) async {
   final modern = template == PdfTemplate.modern;
   final minimal = template == PdfTemplate.minimal;
-  final accent = modern ? PdfColor.fromInt(0xFF33335C) : PdfColors.black;
+  final accent = PdfColor.fromInt(palette.argb);
+  final ink = PdfColor.fromInt(PdfPalette.black.argb);
   final headText = modern ? PdfColors.white : PdfColors.black;
   final doc = pw.Document(title: d.title, author: d.issuer.name);
   final items = [for (final i in d.items) if (i.filled) i];
@@ -52,7 +68,7 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTempl
           child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
             pw.Expanded(
               child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                pw.Text(d.title, style: pw.TextStyle(fontSize: minimal ? 16 : 22, fontWeight: minimal ? pw.FontWeight.normal : pw.FontWeight.bold, color: headText)),
+                pw.Text(d.title, style: pw.TextStyle(fontSize: minimal ? 16 : 22, fontWeight: minimal ? pw.FontWeight.normal : pw.FontWeight.bold, color: modern ? headText : accent)),
                 if (statusLabel.isNotEmpty) pw.Text(statusLabel, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: headMuted)),
                 pw.SizedBox(height: 4),
                 pw.Text('Fecha: ${d.issueDate}${d.dueDate != null ? '   ${d.isQuote ? 'Válida hasta' : 'Vence'}: ${d.dueDate}' : ''}', style: pw.TextStyle(fontSize: 9, color: headMuted)),
@@ -78,8 +94,8 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTempl
             pw.TableRow(
               repeat: true,
               decoration: pw.BoxDecoration(
-                color: modern ? accent : null,
-                border: modern ? null : pw.Border(bottom: pw.BorderSide(width: minimal ? .5 : 1.5)),
+                color: modern ? ink : null,
+                border: pw.Border(bottom: pw.BorderSide(width: modern ? 2.5 : (minimal ? .5 : 1.5), color: accent)),
               ),
               children: [
                 for (final (index, label) in const ['Descripción', 'Cant.', 'Precio', 'Desc.', 'Imp.', 'Total'].indexed)
@@ -100,7 +116,7 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTempl
               if (t.discount != '0.00') _totalRow('Descuento', '-${money(t.discount)}'),
               for (final r in rates) _totalRow('Impuesto ${r.rate} %', money(r.amount)),
               pw.Divider(thickness: minimal ? .5 : 1.5, color: accent),
-              _totalRow('Total', money(t.total), big: true),
+              _totalRow('Total', money(t.total), big: true, color: accent),
             ]),
           ),
         ),
@@ -112,7 +128,7 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTempl
   return doc.save();
 }
 
-pw.Widget _totalRow(String l, String v, {bool big = false}) {
-  final s = pw.TextStyle(fontSize: big ? 13 : 10, fontWeight: big ? pw.FontWeight.bold : pw.FontWeight.normal);
+pw.Widget _totalRow(String l, String v, {bool big = false, PdfColor? color}) {
+  final s = pw.TextStyle(fontSize: big ? 13 : 10, fontWeight: big ? pw.FontWeight.bold : pw.FontWeight.normal, color: color);
   return pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 2), child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text(l, style: s), pw.Text(v, style: s)]));
 }

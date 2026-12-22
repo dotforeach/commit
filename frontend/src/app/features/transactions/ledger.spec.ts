@@ -83,8 +83,16 @@ describe('totalsByCurrency', () => {
       currency,
     );
     expect(totals).toEqual([
-      { currency: 'ARS', income: '1000', expense: '250.5', net: '749.5' },
-      { currency: 'USD', income: '0', expense: '10', net: '-10' },
+      { currency: 'ARS', income: '1000', expense: '250.5', borrowed: '0', net: '749.5' },
+      { currency: 'USD', income: '0', expense: '10', borrowed: '0', net: '-10' },
     ]);
+  });
+
+  it('lo prestado no es ingreso, pero suma al resultado', () => {
+    const totals = totalsByCurrency(
+      [tx('usd', 'ADJUSTMENT_IN', '500', { loanDebtId: 'd' }), tx('usd', 'EXPENSE', '80'), tx('usd', 'ADJUSTMENT_IN', '7')],
+      () => 'USD',
+    );
+    expect(totals).toEqual([{ currency: 'USD', income: '0', expense: '80', borrowed: '500', net: '420' }]);
   });
 });

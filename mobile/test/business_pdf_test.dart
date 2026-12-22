@@ -19,6 +19,15 @@ void main() {
     expect(sizes.length, PdfTemplate.values.length);
   });
 
+  test('cada color cambia el PDF', () async {
+    final files = <String>{};
+    for (final palette in PdfPalette.values) {
+      files.add(String.fromCharCodes(await businessPdf(doc, (a) => '\$$a', template: PdfTemplate.modern, palette: palette)));
+    }
+    expect(files.length, PdfPalette.values.length);
+    expect(PdfPalette.byName('otro'), PdfPalette.black);
+  });
+
   test('una plantilla desconocida cae en la clásica', () {
     expect(PdfTemplate.byName('otra'), PdfTemplate.classic);
     expect(PdfTemplate.byName(null), PdfTemplate.classic);

@@ -89,7 +89,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     categories: cats,
                     accounts: accs,
                     money: money,
-                    onTap: canWrite && !e.isTransfer && e.tx!.debtId == null && e.tx!.installmentPlanId == null ? () => showEditTransaction(context, e.tx!) : null,
+                    onTap: canWrite && !e.isTransfer && e.tx!.debtId == null && e.tx!.installmentPlanId == null && e.tx!.loanDebtId == null ? () => showEditTransaction(context, e.tx!) : null,
                     onLongPress: canWrite ? () => _delete(e) : null,
                   ),
               ],

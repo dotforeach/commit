@@ -1,18 +1,19 @@
 import { Component, computed, inject, signal, type OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CurrenciesService } from '../../core/currencies/currencies.service';
 import { formatMoney } from '../../core/money/decimal';
 import { documentTotals, lineTotals, centsToString, taxByRate, isFilledItem } from './business-math';
-import { docNumber } from './business.model';
+import { DOC_PALETTES, DOC_PALETTE_NAMES, DOC_TEMPLATES, docNumber, type DocPalette, type DocTemplate } from './business.model';
 import { BusinessService } from './business.service';
 
 /** Vista imprimible de un documento (se guarda como PDF desde el diálogo de impresión del navegador). */
 @Component({
   selector: 'app-document-view',
-  imports: [RouterLink, TranslocoDirective, MatButtonModule, MatIconModule],
+  imports: [RouterLink, TranslocoDirective, MatButtonModule, MatButtonToggleModule, MatIconModule],
   styles: `
     .page { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
     .toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
@@ -29,10 +30,35 @@ import { BusinessService } from './business.service';
     .totals .grand { border-top: 2px solid #1b1b1f; margin-top: 4px; padding-top: 6px; font-size: 18px; font-weight: 600; }
     .status { display: inline-block; border: 2px solid; padding: 2px 10px; border-radius: 6px; font-weight: 700; letter-spacing: .08em; }
     .legal { margin-top: 28px; font-size: 11px; color: #5c5c66; border-top: 1px solid #e2e2e8; padding-top: 8px; }
+    .templates mat-button-toggle-group { flex-wrap: wrap; }
+    .templates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+    /* El color elegido (--accent) acompaña al negro. */
+    h1, .totals .grand { color: var(--accent); }
+    th { border-bottom-color: var(--accent); }
+    .totals .grand { border-top-color: var(--accent); }
+    .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--mat-sys-outline); }
+    .sheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+    /* Moderna: franja del color en el encabezado y tabla con cabecera negra. */
+    .sheet.modern .top { background: var(--accent); color: #fff; padding: 20px; border-radius: 8px; }
+    .sheet.modern h1 { color: #fff; }
+    .sheet.modern .top .muted { color: #e4e4ee; }
+    .sheet.modern .top .status { color: #fff !important; }
+    .sheet.modern th { background: #1b1b1f; color: #fff; border-bottom: 3px solid var(--accent); padding: 8px 6px; }
+    .sheet.modern td { padding: 8px 6px; }
+
+    /* Minimalista: más aire y sin líneas. */
+    .sheet.minimal h1 { font-size: 20px; font-weight: 400; }
+    .sheet.minimal th { border-bottom: 1px solid #e2e2e8; font-weight: 500; }
+    .sheet.minimal td { border-bottom: 0; padding: 10px 4px; }
+    .sheet.minimal .totals .grand { border-top: 1px solid #e2e2e8; }
+    .sheet.minimal .legal { border-top: 0; }
+
     @media print {
       :host { display: block; }
       .page { max-width: none; padding: 0; }
-      .toolbar { display: none !important; }
+      .toolbar, .templates { display: none !important; }
       .sheet { border: 0; padding: 0; max-width: none; border-radius: 0; }
     }
   `,
@@ -45,7 +71,23 @@ import { BusinessService } from './business.service';
             <button mat-flat-button (click)="print()" data-testid="doc-print"><mat-icon fontSet="material-symbols-outlined">print</mat-icon>{{ t('print') }}</button>
             <span class="muted">{{ t('printHint') }}</span>
           </div>
-          <article class="sheet" data-testid="doc-sheet">
+          <div class="templates">
+            <span>{{ t('issuer.template') }}</span>
+            <mat-button-toggle-group [value]="template()" (change)="chosen.set($event.value)" [hideSingleSelectionIndicator]="true" [attr.aria-label]="t('issuer.template')">
+              @for (option of templates; track option) {
+                <mat-button-toggle [value]="option" [attr.data-testid]="'template-' + option">{{ t('template.' + option) }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
+          <div class="templates">
+            <span>{{ t('issuer.palette') }}</span>
+            <mat-button-toggle-group [value]="palette()" (change)="chosenPalette.set($event.value)" [hideSingleSelectionIndicator]="true" [attr.aria-label]="t('issuer.palette')">
+              @for (option of palettes; track option) {
+                <mat-button-toggle [value]="option" [attr.data-testid]="'palette-' + option"><span class="swatch" [style.background]="colors[option]" aria-hidden="true"></span>{{ t('palette.' + option) }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
+          <article class="sheet" [class]="template()" [style.--accent]="colors[palette()]" data-testid="doc-sheet">
             <div class="top">
               <div>
                 <h1>{{ t('kind.' + d.kind) }} {{ number() }}</h1>
@@ -107,6 +149,16 @@ export class DocumentView implements OnInit {
   readonly totals = computed(() => documentTotals(this.items()));
   readonly rates = computed(() => taxByRate(this.items()));
   readonly number = computed(() => docNumber(this.doc()?.number ?? null));
+
+  readonly templates = DOC_TEMPLATES;
+  /** Cambio solo para esta vista; la de siempre se guarda en "Mi negocio". */
+  readonly chosen = signal<DocTemplate | null>(null);
+  readonly template = computed(() => this.chosen() ?? this.business.issuer()?.template ?? 'classic');
+
+  readonly palettes = DOC_PALETTE_NAMES;
+  readonly colors = DOC_PALETTES;
+  readonly chosenPalette = signal<DocPalette | null>(null);
+  readonly palette = computed(() => this.chosenPalette() ?? this.business.issuer()?.palette ?? 'black');
 
   async ngOnInit() {
     await this.business.ensureLoaded();

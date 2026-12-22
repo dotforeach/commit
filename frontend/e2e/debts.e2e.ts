@@ -201,3 +201,33 @@ test('deudas: desglose con FECI y seguros, y detalle de una deuda saldada', asyn
   await expect(page.getByTestId('detail-balance')).toHaveText('$10.00');
   await expect(totals).toContainText('Recargo por atraso');
 });
+
+test('deudas: el dinero prestado entra a la cuenta sin contar como ingreso', async ({ page }) => {
+  await registerViaUi(page, {
+    name: 'Rosa Prestada',
+    email: `e2e-loan-${Date.now()}@example.com`,
+    password: 'contraseña-de-ingreso-1',
+    passphrase: 'clave de descifrado de préstamos',
+  });
+  await page.getByRole('link', { name: 'Cuentas' }).click();
+  await createAccount(page, { name: 'Banco', type: 'Cuenta bancaria', initial: '100' });
+
+  await page.getByRole('link', { name: 'Deudas' }).click();
+  await page.getByRole('button', { name: 'Nueva deuda' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nombre').fill('Tío');
+  await dialog.getByLabel('Monto original').fill('500');
+  await pick(page, '¿En qué cuenta recibiste el dinero?', 'Banco');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Movimientos' }).click();
+  const row = page.locator('li[data-tx="Préstamo: Tío"]');
+  await expect(row).toContainText('préstamo recibido');
+  await expect(row).toContainText('+$500.00');
+  await expect(page.getByTestId('borrowed')).toContainText('$500.00');
+  await expect(page.locator('[data-currency="USD"]')).toContainText('Ingresos$0.00');
+
+  await page.getByRole('link', { name: 'Cuentas' }).click();
+  await expect(page.getByText('$600.00').first()).toBeVisible();
+});

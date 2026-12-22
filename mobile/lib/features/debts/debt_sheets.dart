@@ -50,6 +50,8 @@ class _DebtFormState extends ConsumerState<DebtForm> {
   late String _kind = widget.debt?.kind ?? 'PERSONAL_LOAN';
   late String _status = widget.debt?.status ?? 'ACTIVE';
   late String _currency = widget.debt?.currency ?? ref.read(repositoryProvider)!.baseCurrency;
+  /// Solo al crear: cuenta donde entró la plata (null = no entró dinero ahora).
+  String? _receivedIn;
   late DateTime _start = widget.debt?.startDate.isNotEmpty == true ? DateTime.parse(widget.debt!.startDate) : DateTime.now();
 
   @override
@@ -99,7 +101,8 @@ class _DebtFormState extends ConsumerState<DebtForm> {
     );
     final repo = ref.read(repositoryProvider)!;
     if (old == null) {
-      await repo.createDebt(draft);
+      await repo.createDebt(draft, receivedIn: _receivedIn);
+      ref.invalidate(transactionsProvider);
     } else {
       await repo.updateDebt(old, draft);
     }
@@ -111,6 +114,9 @@ class _DebtFormState extends ConsumerState<DebtForm> {
   Widget build(BuildContext context) {
     final editing = widget.debt != null;
     final currencies = ref.watch(currenciesProvider).value?.keys.toList() ?? [_currency];
+    final receiving = (ref.watch(accountsProvider).value ?? const <Account>[])
+        .where((a) => !a.archived && a.currency == _currency && a.type != AccountType.creditCard && a.type != AccountType.loan)
+        .toList();
     return FormSheet(
       title: editing ? 'Editar deuda' : 'Nueva deuda',
       onSave: _save,
@@ -121,7 +127,7 @@ class _DebtFormState extends ConsumerState<DebtForm> {
               ref.invalidate(transactionsProvider);
             }
           : null,
-      deleteConfirm: 'Se elimina la deuda y sus pagos registrados.',
+      deleteConfirm: 'Se elimina la deuda y sus pagos registrados. Los movimientos se conservan.',
       children: [
         TextField(controller: _name, autofocus: !editing, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Nombre')),
         gap(),
@@ -143,11 +149,30 @@ class _DebtFormState extends ConsumerState<DebtForm> {
               initialValue: _currency,
               decoration: const InputDecoration(labelText: 'Moneda'),
               items: [for (final c in currencies) DropdownMenuItem(value: c, child: Text(c))],
-              onChanged: editing ? null : (v) => setState(() => _currency = v!),
+              onChanged: editing
+                  ? null
+                  : (v) => setState(() {
+                        _currency = v!;
+                        _receivedIn = null;
+                      }),
             ),
           ),
         ]),
         gap(),
+        if (!editing) ...[
+          DropdownButtonFormField<String?>(
+            key: ValueKey('received-$_currency'),
+            initialValue: _receivedIn,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: '¿En qué cuenta recibiste el dinero?', helperText: 'Suma el monto a esa cuenta, sin contarlo como ingreso.'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('No recibí dinero ahora')),
+              for (final a in receiving) DropdownMenuItem(value: a.id, child: Text(a.name)),
+            ],
+            onChanged: (v) => setState(() => _receivedIn = v),
+          ),
+          gap(),
+        ],
         amountField(_rate, 'Tasa anual en % (opcional)'),
         gap(),
         amountField(_min, 'Pago mínimo (opcional)', prefix: _currency),

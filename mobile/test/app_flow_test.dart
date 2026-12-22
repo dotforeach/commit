@@ -119,7 +119,7 @@ class FakeAdapter implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.5.0', buildNumber: '6', buildSignature: '');
+  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.8.0', buildNumber: '10', buildSignature: '');
   GoogleFonts.config.allowRuntimeFetching = false;
 
   testWidgets('login → desbloqueo → plan con datos descifrados', (tester) async {
@@ -193,8 +193,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Sueldo'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Sueldo'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Commit v1.5.0 (6)'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Commit v1.5.0 (6)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Commit v1.8.0 (10)'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Commit v1.8.0 (10)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Plan'), -300, scrollable: find.byType(Scrollable).first);
 
     // Plan de finanzas: categorías descifradas
@@ -204,10 +204,20 @@ void main() {
     expect(find.text('BlueCore'), findsOneWidget);
     expect(find.text('Seguro del auto'), findsOneWidget);
 
-    // Menú "Vistas del plan"
+    // Menú "Vistas del plan": en un teléfono con barra de estado no la invade y se desplaza hasta el final
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 2.75;
+    tester.view.padding = const FakeViewPadding(top: 110);
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.dashboard_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Vistas del plan'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Vistas del plan')).dy, greaterThan(110 / 2.75));
+    await tester.ensureVisible(find.text('Mi progreso'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mi progreso').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('Cuentas'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cuentas'));
     await tester.pumpAndSettle();
     expect(find.text('Cuenta Ñ'), findsOneWidget);
