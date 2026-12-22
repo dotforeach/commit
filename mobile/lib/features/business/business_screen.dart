@@ -12,6 +12,7 @@ import '../../data/business_pdf.dart';
 import '../../data/models.dart';
 import '../../data/period.dart';
 import '../../state/data.dart';
+import '../../state/settings.dart';
 import '../../ui/form_sheet.dart';
 import '../../ui/widgets.dart';
 import 'document_editor.dart';
@@ -175,8 +176,10 @@ class _Documents extends ConsumerWidget {
   Future<void> _share(BuildContext context, WidgetRef ref, BizDoc d) async {
     final money = ref.read(moneyProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final template = await _pickTemplate(context, ref);
+    if (template == null) return;
     try {
-      final bytes = await businessPdf(d, (a) => money(a, d.currency));
+      final bytes = await businessPdf(d, (a) => money(a, d.currency), template: template);
       final dir = await getTemporaryDirectory();
       final name = '${d.kindLabel.toLowerCase().replaceAll(' ', '-')}-${d.number == null ? 'borrador' : docNumber(d.number)}.pdf';
       final file = File('${dir.path}/$name');
@@ -185,6 +188,31 @@ class _Documents extends ConsumerWidget {
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('No se pudo generar el PDF: $e')));
     }
+  }
+
+  /// Pregunta la plantilla (marca la última usada) y la recuerda. Devuelve null si se cierra la hoja.
+  Future<PdfTemplate?> _pickTemplate(BuildContext context, WidgetRef ref) async {
+    final current = PdfTemplate.byName(ref.read(settingsProvider).pdfTemplate);
+    final picked = await showModalBottomSheet<PdfTemplate>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 8), child: Align(alignment: Alignment.centerLeft, child: Text('Elige la plantilla', style: Theme.of(c).textTheme.titleMedium))),
+            for (final option in PdfTemplate.values)
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(option.label),
+                subtitle: Text(option.description),
+                trailing: option == current ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(c, option),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (picked != null) await ref.read(settingsProvider.notifier).setPdfTemplate(picked.name);
+    return picked;
   }
 
   Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function() action) async {

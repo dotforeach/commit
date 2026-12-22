@@ -11,9 +11,10 @@ void main() {
     expect((await store.read('u1')).jobs, isEmpty);
     expect((await store.read('u1')).gender, 'boy');
 
-    await store.write('u1', const ProfileData(gender: 'girl', jobs: ['Desarrolladora', 'Docente'], taxId: '8-885-1905 DV 89', notes: 'Emprendedora e inversora'));
+    await store.write('u1', const ProfileData(gender: 'girl', jobs: ['Desarrolladora', 'Docente'], taxId: '8-885-1905 DV 89', notes: 'Emprendedora e inversora', photo: 'Zm90bw=='));
     final back = await store.read('u1');
     expect(back.gender, 'girl');
+    expect(back.photo, 'Zm90bw==');
     expect(back.jobs, ['Desarrolladora', 'Docente']);
     expect(back.taxId, '8-885-1905 DV 89');
     expect((await store.read('u2')).taxId, isEmpty); // otra cuenta no lo ve

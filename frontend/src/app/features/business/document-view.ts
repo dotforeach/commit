@@ -14,6 +14,7 @@ import { BusinessService } from './business.service';
   selector: 'app-document-view',
   imports: [RouterLink, TranslocoDirective, MatButtonModule, MatIconModule],
   styles: `
+    .page { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
     .toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
     .sheet { background: #fff; color: #1b1b1f; padding: 32px; border-radius: 12px; max-width: 820px; margin: 0 auto; border: 1px solid var(--mat-sys-outline-variant); }
     .top { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -30,6 +31,7 @@ import { BusinessService } from './business.service';
     .legal { margin-top: 28px; font-size: 11px; color: #5c5c66; border-top: 1px solid #e2e2e8; padding-top: 8px; }
     @media print {
       :host { display: block; }
+      .page { max-width: none; padding: 0; }
       .toolbar { display: none !important; }
       .sheet { border: 0; padding: 0; max-width: none; border-radius: 0; }
     }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../state/data.dart';
 import '../../state/profile.dart';
 import '../../ui/form_sheet.dart';
+import '../../ui/profile_avatar.dart';
 import 'edit_profile_screen.dart';
 import '../../state/session.dart';
 import '../../ui/widgets.dart';
@@ -32,15 +33,7 @@ class ProfileScreen extends ConsumerWidget {
       title: 'Perfil',
       children: [
         Align(alignment: Alignment.centerRight, child: RoundIconButton(icon: Icons.edit_outlined, tooltip: 'Editar perfil', onPressed: () => context.push('/perfil/editar'))),
-        Center(
-          child: Container(
-            width: 92,
-            height: 92,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.primary.withValues(alpha: .08), border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2)),
-            child: Text(avatarEmoji(profile.gender), style: const TextStyle(fontSize: 46)),
-          ),
-        ),
+        Center(child: ProfileAvatar(photo: profile.photo, gender: profile.gender)),
         const SizedBox(height: 16),
         Text(me.user.displayName, textAlign: TextAlign.center, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
         Text(me.user.email, textAlign: TextAlign.center, style: t.bodyMedium),

@@ -34,6 +34,10 @@ import 'features/transactions/transactions_screen.dart';
 import 'state/session.dart';
 import 'state/settings.dart';
 
+/// Ancho máximo del contenido. En una tablet en horizontal usa casi toda la pantalla (96 %);
+/// en el resto se centra en una columna legible.
+double contentMaxWidth(Size screen) => screen.shortestSide >= 600 && screen.width > screen.height ? screen.width * .96 : 720;
+
 final routerProvider = Provider<GoRouter>((ref) {
   final status = ValueNotifier<SessionStatus>(ref.read(sessionProvider).status);
   ref.listen(sessionProvider, (_, next) => status.value = next.status);
@@ -144,7 +148,7 @@ class _CommitAppState extends ConsumerState<CommitApp> with WidgetsBindingObserv
       darkTheme: buildTheme(Brightness.dark),
       themeMode: settings.themeMode,
       routerConfig: ref.watch(routerProvider),
-      // Tablets y pantallas anchas: el contenido se centra en una columna legible (hojas y diálogos incluidos).
+      // Pantallas anchas: el ancho del contenido lo decide contentMaxWidth (hojas y diálogos incluidos).
       builder: (context, child) {
         // Tamaño de texto elegido en Ajustes, sobre el tamaño de fuente del sistema.
         final media = MediaQuery.of(context);
@@ -153,7 +157,7 @@ class _CommitAppState extends ConsumerState<CommitApp> with WidgetsBindingObserv
           data: media.copyWith(textScaler: TextScaler.linear(system * settings.fontScale)),
           child: ColoredBox(
             color: Theme.of(context).scaffoldBackgroundColor,
-            child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child)),
+            child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxWidth(media.size)), child: child)),
           ),
         );
       },

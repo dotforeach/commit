@@ -5,8 +5,25 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'business.dart';
 
+/// Aspecto del PDF. El contenido es el mismo en todas.
+enum PdfTemplate {
+  classic('Clásica', 'Sobria, en blanco y negro.'),
+  modern('Moderna', 'Franja de color en el encabezado y en la tabla.'),
+  minimal('Minimalista', 'Con más aire y sin líneas.');
+
+  const PdfTemplate(this.label, this.description);
+  final String label, description;
+
+  /// La plantilla guardada; la clásica si no hay ninguna o ya no existe.
+  static PdfTemplate byName(String? name) => values.asNameMap()[name] ?? classic;
+}
+
 /// PDF de un documento comercial. `money(amount)` formatea con la moneda del documento.
-Future<Uint8List> businessPdf(BizDoc d, String Function(String) money) async {
+Future<Uint8List> businessPdf(BizDoc d, String Function(String) money, {PdfTemplate template = PdfTemplate.classic}) async {
+  final modern = template == PdfTemplate.modern;
+  final minimal = template == PdfTemplate.minimal;
+  final accent = modern ? PdfColor.fromInt(0xFF33335C) : PdfColors.black;
+  final headText = modern ? PdfColors.white : PdfColors.black;
   final doc = pw.Document(title: d.title, author: d.issuer.name);
   final items = [for (final i in d.items) if (i.filled) i];
   final t = d.totals;
@@ -14,11 +31,13 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money) async {
   final muted = PdfColor.fromInt(0xFF5C5C66);
   final statusLabel = switch (d.status) { 'VOID' => 'ANULADO', 'PAID' => 'PAGADO', 'DRAFT' => 'BORRADOR', _ => '' };
 
+  final headMuted = modern ? PdfColors.grey300 : muted;
+
   String lines(Party p) => [if (p.taxId.isNotEmpty) 'RUC / cédula: ${p.taxId}', if (p.address.isNotEmpty) p.address, [p.phone, p.email].where((x) => x.isNotEmpty).join('  ')].where((x) => x.isNotEmpty).join('\n');
 
-  pw.Widget cell(String s, {bool right = false, bool bold = false}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 3),
-        child: pw.Text(s, textAlign: right ? pw.TextAlign.right : pw.TextAlign.left, style: pw.TextStyle(fontSize: 10, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+  pw.Widget cell(String s, {bool right = false, bool bold = false, PdfColor? color}) => pw.Padding(
+        padding: pw.EdgeInsets.symmetric(vertical: minimal ? 8 : 5, horizontal: modern ? 6 : 3),
+        child: pw.Text(s, textAlign: right ? pw.TextAlign.right : pw.TextAlign.left, style: pw.TextStyle(fontSize: 10, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal, color: color)),
       );
 
   doc.addPage(
@@ -27,22 +46,26 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money) async {
       margin: const pw.EdgeInsets.all(36),
       footer: (c) => pw.Text('Documento comercial. No es una factura fiscal.', style: pw.TextStyle(fontSize: 8, color: muted)),
       build: (c) => [
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Expanded(
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text(d.title, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
-              if (statusLabel.isNotEmpty) pw.Text(statusLabel, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: muted)),
-              pw.SizedBox(height: 4),
-              pw.Text('Fecha: ${d.issueDate}${d.dueDate != null ? '   ${d.isQuote ? 'Válida hasta' : 'Vence'}: ${d.dueDate}' : ''}', style: pw.TextStyle(fontSize: 9, color: muted)),
-            ]),
-          ),
-          pw.Expanded(
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-              pw.Text(d.issuer.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
-              pw.Text(lines(d.issuer), textAlign: pw.TextAlign.right, style: pw.TextStyle(fontSize: 9, color: muted)),
-            ]),
-          ),
-        ]),
+        pw.Container(
+          padding: pw.EdgeInsets.all(modern ? 18 : 0),
+          color: modern ? accent : null,
+          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Text(d.title, style: pw.TextStyle(fontSize: minimal ? 16 : 22, fontWeight: minimal ? pw.FontWeight.normal : pw.FontWeight.bold, color: headText)),
+                if (statusLabel.isNotEmpty) pw.Text(statusLabel, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: headMuted)),
+                pw.SizedBox(height: 4),
+                pw.Text('Fecha: ${d.issueDate}${d.dueDate != null ? '   ${d.isQuote ? 'Válida hasta' : 'Vence'}: ${d.dueDate}' : ''}', style: pw.TextStyle(fontSize: 9, color: headMuted)),
+              ]),
+            ),
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                pw.Text(d.issuer.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: headText)),
+                pw.Text(lines(d.issuer), textAlign: pw.TextAlign.right, style: pw.TextStyle(fontSize: 9, color: headMuted)),
+              ]),
+            ),
+          ]),
+        ),
         pw.SizedBox(height: 18),
         pw.Text('Para', style: pw.TextStyle(fontSize: 9, color: muted)),
         pw.Text(d.client.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
@@ -50,9 +73,19 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money) async {
         pw.SizedBox(height: 16),
         pw.Table(
           columnWidths: {0: const pw.FlexColumnWidth(4), 1: const pw.FlexColumnWidth(1), 2: const pw.FlexColumnWidth(1.6), 3: const pw.FlexColumnWidth(1), 4: const pw.FlexColumnWidth(1), 5: const pw.FlexColumnWidth(1.7)},
-          border: const pw.TableBorder(horizontalInside: pw.BorderSide(color: PdfColors.grey300, width: .5), bottom: pw.BorderSide(color: PdfColors.grey300, width: .5)),
+          border: minimal ? null : const pw.TableBorder(horizontalInside: pw.BorderSide(color: PdfColors.grey300, width: .5), bottom: pw.BorderSide(color: PdfColors.grey300, width: .5)),
           children: [
-            pw.TableRow(decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: 1.5))), children: [cell('Descripción', bold: true), cell('Cant.', right: true, bold: true), cell('Precio', right: true, bold: true), cell('Desc.', right: true, bold: true), cell('Imp.', right: true, bold: true), cell('Total', right: true, bold: true)]),
+            pw.TableRow(
+              repeat: true,
+              decoration: pw.BoxDecoration(
+                color: modern ? accent : null,
+                border: modern ? null : pw.Border(bottom: pw.BorderSide(width: minimal ? .5 : 1.5)),
+              ),
+              children: [
+                for (final (index, label) in const ['Descripción', 'Cant.', 'Precio', 'Desc.', 'Imp.', 'Total'].indexed)
+                  cell(label, right: index > 0, bold: true, color: headText),
+              ],
+            ),
             for (final i in items)
               pw.TableRow(children: [cell(i.description), cell(i.quantity, right: true), cell(money(i.unitPrice), right: true), cell('${i.discountPct}%', right: true), cell('${i.taxPct}%', right: true), cell(money(centsToString(lineTotals(i).total)), right: true)]),
           ],
@@ -66,7 +99,7 @@ Future<Uint8List> businessPdf(BizDoc d, String Function(String) money) async {
               _totalRow('Subtotal', money(t.subtotal)),
               if (t.discount != '0.00') _totalRow('Descuento', '-${money(t.discount)}'),
               for (final r in rates) _totalRow('Impuesto ${r.rate} %', money(r.amount)),
-              pw.Divider(thickness: 1.5),
+              pw.Divider(thickness: minimal ? .5 : 1.5, color: accent),
               _totalRow('Total', money(t.total), big: true),
             ]),
           ),

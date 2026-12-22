@@ -1,14 +1,15 @@
 # App móvil (Flutter) — estado y pendientes
 
 La app vive en `mobile/` y habla con el mismo backend que la web (cifrado de conocimiento cero, igual que la web).
-Versión actual: **1.4.0 (build 5)**. Se ve en el pie de Inicio, Ajustes y la pantalla de ingreso.
+Versión actual: **1.5.0 (build 6)**. Se ve en el pie de Inicio, Ajustes y la pantalla de ingreso.
 
 ## Qué incluye hoy
 Inicio, plan, movimientos, cuentas y tarjetas (ciclos y cuotas), presupuesto, deudas, ahorro y metas, recurrentes,
 patrimonio e inversiones, progreso, notificaciones, conversión de monedas y cotizaciones manuales, comprobantes
 adjuntos y bandeja de comprobantes (WhatsApp/foto), hogares compartidos (invitar, dar acceso, rotar, salir),
 mensajes (chat del hogar y privados), crear cuenta, recuperar con la frase, cambiar clave y frase, migración
-poscuántica, respaldo JSON/Excel/PDF, desbloqueo con huella o rostro, tablets (columna centrada, máx. 720 px).
+poscuántica, respaldo JSON/Excel/PDF, desbloqueo con huella o rostro, tablets (en horizontal usa casi todo el ancho; si no, columna centrada de 720 px), plantillas de PDF
+en Negocio (Clásica, Moderna, Minimalista; solo en la app) y foto de perfil (solo en el teléfono).
 
 ## Cómo compilar
 ```bash
@@ -37,7 +38,7 @@ Los pasos para correrlas están en el encabezado de cada archivo.
 | Prueba en teléfono real | Nunca se ejecutó en un dispositivo. Comprobar: ícono, huella/rostro, cámara, compartir archivos, y flujos entre dos cuentas (dar y recibir acceso a un hogar, chats). Ciclo de cuenta: registrarse → cerrar sesión → entrar → recuperar con la frase. |
 | Asistente de inicio completo | La web tiene un asistente largo (sueldo, gastos fijos, deudas). La app solo tiene la tarjeta "Primeros pasos". |
 | Hoja PDF imprimible de la frase | Menor. Hoy la frase se copia o se anota a mano. |
-| Diseño propio de tablet | Hoy la app centra el contenido en una columna de 720 px. Un diseño de dos paneles (lista y detalle) sería un trabajo aparte. |
+| Diseño propio de tablet | Hoy en horizontal el contenido se estira a casi todo el ancho. Un diseño de dos paneles (lista y detalle) sería un trabajo aparte. |
 
 ## Aprende y Herramientas (v1.3.0)
 

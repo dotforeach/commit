@@ -119,7 +119,7 @@ class FakeAdapter implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.4.0', buildNumber: '5', buildSignature: '');
+  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.5.0', buildNumber: '6', buildSignature: '');
   GoogleFonts.config.allowRuntimeFetching = false;
 
   testWidgets('login → desbloqueo → plan con datos descifrados', (tester) async {
@@ -165,13 +165,18 @@ void main() {
     expect(find.text('B/. 1,850.00'), findsWidgets);
     expect(find.text('B/. 20.83'), findsWidgets);
     expect(find.text('B/. 1,829.17'), findsWidgets);
-    // Tablet: pantalla ancha sin desbordes, con el contenido centrado en una columna
-    tester.view.physicalSize = const Size(1600, 1000);
+    // Tablet en vertical: columna centrada
+    tester.view.physicalSize = const Size(1000, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byType(HomeScreen)).width, lessThanOrEqualTo(720));
+    expect(tester.getSize(find.byType(HomeScreen)).width, 720);
+    // Tablet en horizontal: casi todo el ancho, sin desbordes
+    tester.view.physicalSize = const Size(1600, 1000);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(HomeScreen)).width, closeTo(1536, .01));
     // Tamaño de texto ajustable: sin desbordes en los extremos, y el texto crece o se achica
     final before = tester.getSize(find.text('Commit').first).height;
     await container.read(settingsProvider.notifier).setFontScale(1.3);
@@ -188,8 +193,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Sueldo'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Sueldo'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Commit v1.4.0 (5)'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Commit v1.4.0 (5)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Commit v1.5.0 (6)'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Commit v1.5.0 (6)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Plan'), -300, scrollable: find.byType(Scrollable).first);
 
     // Plan de finanzas: categorías descifradas

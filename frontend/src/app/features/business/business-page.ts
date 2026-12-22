@@ -28,6 +28,7 @@ type Tab = 'documents' | 'clients' | 'me';
   selector: 'app-business-page',
   imports: [RouterLink, TranslocoDirective, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressBarModule],
   styles: `
+    .page { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
     .head { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; }
     .row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); flex-wrap: wrap; }
     .row .grow { flex: 1 1 220px; min-width: 0; }

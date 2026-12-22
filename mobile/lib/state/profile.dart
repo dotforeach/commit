@@ -6,24 +6,28 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'session.dart';
 
-/// Datos personales opcionales: a qué se dedica, cédula/DNI/ID fiscal, nota y avatar (chico o chica).
+/// Datos personales opcionales: a qué se dedica, cédula/DNI/ID fiscal, nota, foto y avatar (chico o chica).
 /// Se guardan SOLO en este teléfono (llavero del sistema), por cuenta: el servidor no los recibe.
 class ProfileData {
-  const ProfileData({this.gender = 'boy', this.jobs = const [], this.taxId = '', this.notes = ''});
+  const ProfileData({this.gender = 'boy', this.jobs = const [], this.taxId = '', this.notes = '', this.photo = ''});
   final String gender; // 'boy' | 'girl'
   final List<String> jobs;
   final String taxId;
   final String notes;
 
-  ProfileData copyWith({String? gender, List<String>? jobs, String? taxId, String? notes}) => ProfileData(gender: gender ?? this.gender, jobs: jobs ?? this.jobs, taxId: taxId ?? this.taxId, notes: notes ?? this.notes);
+  /// Foto de perfil en base64 (JPEG reducido); vacía = se muestra el avatar.
+  final String photo;
 
-  Map<String, dynamic> toJson() => {'gender': gender, 'jobs': jobs, 'taxId': taxId, 'notes': notes};
+  ProfileData copyWith({String? gender, List<String>? jobs, String? taxId, String? notes, String? photo}) => ProfileData(gender: gender ?? this.gender, jobs: jobs ?? this.jobs, taxId: taxId ?? this.taxId, notes: notes ?? this.notes, photo: photo ?? this.photo);
+
+  Map<String, dynamic> toJson() => {'gender': gender, 'jobs': jobs, 'taxId': taxId, 'notes': notes, 'photo': photo};
 
   factory ProfileData.fromJson(Map<String, dynamic> j) => ProfileData(
         gender: j['gender'] == 'girl' ? 'girl' : 'boy',
         jobs: [for (final e in (j['jobs'] as List? ?? const [])) '$e'],
         taxId: '${j['taxId'] ?? ''}',
         notes: '${j['notes'] ?? ''}',
+        photo: '${j['photo'] ?? ''}',
       );
 }
 

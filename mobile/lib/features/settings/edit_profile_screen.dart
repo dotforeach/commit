@@ -1,12 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/profile.dart';
 import '../../state/session.dart';
+import '../../ui/profile_avatar.dart';
 
-/// Editar perfil: avatar (chico o chica), cédula/DNI/ID fiscal y nota. Se guardan solo en este teléfono.
+/// Editar perfil: foto o avatar (chico o chica), cédula/DNI/ID fiscal y nota. Se guardan solo en este teléfono.
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
   @override
@@ -15,7 +19,7 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _tax = TextEditingController(), _notes = TextEditingController();
-  String _gender = 'boy';
+  String _gender = 'boy', _photo = '';
   bool _loaded = false, _busy = false;
 
   @override
@@ -24,6 +28,29 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _notes.dispose();
     super.dispose();
   }
+
+  /// La foto se reduce al elegirla: basta para el círculo y cabe en el llavero.
+  Future<void> _pickPhoto(ImageSource source) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await ImagePicker().pickImage(source: source, maxWidth: 512, maxHeight: 512, imageQuality: 80);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (mounted) setState(() => _photo = base64Encode(bytes));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('No se pudo cargar la foto: $e')));
+    }
+  }
+
+  Widget _photoSection() => Column(children: [
+        ProfileAvatar(photo: _photo, gender: _gender, size: 112),
+        const SizedBox(height: 8),
+        Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
+          TextButton.icon(onPressed: () => _pickPhoto(ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: const Text('Tomar foto')),
+          TextButton.icon(onPressed: () => _pickPhoto(ImageSource.gallery), icon: const Icon(Icons.photo_library_outlined), label: const Text('Galería')),
+          if (_photo.isNotEmpty) TextButton.icon(onPressed: () => setState(() => _photo = ''), icon: const Icon(Icons.delete_outline), label: const Text('Quitar foto')),
+        ]),
+      ]);
 
   Widget _avatar(String g) {
     final selected = _gender == g;
@@ -62,6 +89,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (!_loaded && p.hasValue) {
       _loaded = true;
       _gender = p.value!.gender;
+      _photo = p.value!.photo;
       _tax.text = p.value!.taxId;
       _notes.text = p.value!.notes;
     }
@@ -71,7 +99,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Center(child: Padding(padding: const EdgeInsets.only(top: 8, bottom: 24), child: Text('Editar perfil', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)))),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [_avatar('boy'), _avatar('girl')]),
+          _photoSection(),
+          if (_photo.isEmpty) ...[
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [_avatar('boy'), _avatar('girl')]),
+          ],
           const SizedBox(height: 24),
           TextField(controller: TextEditingController(text: me?.user.displayName ?? ''), enabled: false, decoration: const InputDecoration(labelText: 'Nombre')),
           const Divider(height: 40),
@@ -90,7 +122,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 : () async {
                     setState(() => _busy = true);
                     final cur = ref.read(profileProvider).value ?? const ProfileData();
-                    await ref.read(profileProvider.notifier).save(cur.copyWith(gender: _gender, taxId: _tax.text.trim(), notes: _notes.text.trim()));
+                    await ref.read(profileProvider.notifier).save(cur.copyWith(gender: _gender, photo: _photo, taxId: _tax.text.trim(), notes: _notes.text.trim()));
                     if (context.mounted) context.pop();
                   },
             child: const Text('Guardar cambios'),
