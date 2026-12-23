@@ -14,11 +14,20 @@ La interfaz sigue las capturas de referencia de `../imgs`: inicio con accesos di
 | Movimientos | Libro con búsqueda y filtro por cuenta; alta de gasto, ingreso y **transferencia**; mantener presionado para eliminar. |
 | Cuentas | Saldos calculados en el dispositivo (tarjetas y préstamos como deuda) y patrimonio. |
 | Presupuesto · Deudas · Ahorro y metas | Lectura del presupuesto del mes (gastado vs. presupuestado), deudas con saldo y avance, metas con progreso. |
+| Asistente IA | Chat para preguntar por tus datos con tu propia API key de Claude u OpenRouter. Pide aceptar un aviso de privacidad antes de activarse. Ver abajo. |
 | Perfil · Ajustes | Hogar activo y estado del cifrado; tema, bloqueo automático, desbloqueo biométrico, redondear montos. |
 
 **Fuera de la app (por ahora, se hace en la web):** crear la cuenta (genera la frase de recuperación de 24 palabras), recuperar con la frase, hogares compartidos y mensajes, facturas por WhatsApp, importar/exportar, editar presupuestos, deudas y metas, y la migración poscuántica de cuentas antiguas. Las cuentas antiguas sin migrar **sí** se pueden abrir (sobre clásico `crypto_box_seal`).
 
 Los totales del plan se calculan en la **moneda base del hogar**; los movimientos en otras monedas no se convierten (la app no descarga cotizaciones).
+
+## Asistente IA (`lib/data/ai`)
+
+- El teléfono habla directo con Anthropic u OpenRouter; las claves y la conversación no pasan por el servidor de Commit.
+- El modelo consulta los datos con herramientas que se calculan en el teléfono. Recibe el resultado de cada consulta, **sin cifrar**.
+- Puede **proponer** un gasto, ingreso o deuda (con texto o con la foto de un comprobante). Solo se guarda al tocar «Guardar»; la foto queda como adjunto cifrado.
+- Las claves se guardan en el llavero por cuenta y se borran al cerrar sesión. La conversación vive en memoria y se borra al bloquear.
+- En OpenRouter, «Exigir retención cero» (activado por defecto) envía `zdr` y `data_collection: deny`.
 
 ## Cifrado (`lib/core/crypto`)
 

@@ -143,6 +143,7 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                item(Icons.auto_awesome_outlined, 'Asistente IA', () => context.push('/asistente')),
                 item(Icons.dashboard_customize_outlined, 'Presupuesto', () => context.push('/presupuesto')),
                 item(Icons.settings_outlined, 'Ajustes', () => context.push('/ajustes')),
                 item(Icons.savings_outlined, 'Ahorro y metas', () => context.push('/ahorro')),

@@ -11,7 +11,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:commit_mobile/core/api/api_client.dart';
 import 'package:commit_mobile/core/crypto/aead.dart';
 import 'package:commit_mobile/core/crypto/b64.dart';
+import 'package:commit_mobile/state/ai.dart';
 import 'package:commit_mobile/state/session.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:commit_mobile/state/settings.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -101,13 +103,37 @@ Map<String, dynamic> route(String method, String path) {
   throw StateError('Ruta no simulada: $method $path');
 }
 
+/// Proveedor de IA simulado: primero pide el resumen y luego responde.
+class FakeAi implements HttpClientAdapter {
+  final bodies = <String>[];
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    bodies.add(jsonEncode(options.data));
+    final reply = bodies.length == 1
+        ? {'stop_reason': 'tool_use', 'content': [{'type': 'tool_use', 'id': 't1', 'name': 'get_overview', 'input': <String, dynamic>{}}]}
+        : bodies.length == 3
+            ? {'stop_reason': 'tool_use', 'content': [{'type': 'tool_use', 'id': 't2', 'name': 'propose_movement', 'input': {'kind': 'expense', 'amount': 8.5, 'description': 'Almuerzo'}}]}
+            : {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': bodies.length == 2 ? 'Gastaste B/. 20.83' : 'Revisa y guarda'}]};
+    return ResponseBody.fromString(jsonEncode(reply), 200, headers: FakeAdapter._json);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 class FakeAdapter implements HttpClientAdapter {
   final requests = <String>[];
+  final saved = <Map<String, dynamic>>[];
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final key = '${options.method} ${options.path}';
     requests.add(key);
     if (options.path == '/api/auth/refresh') return ResponseBody.fromString(jsonEncode({'message': 'Sesión vencida'}), 401, headers: _json);
+    if (options.method == 'POST' && options.path.endsWith('/transactions')) {
+      final item = ((options.data as Map)['items'] as List).single as Map<String, dynamic>;
+      saved.add(item);
+      return ResponseBody.fromString(jsonEncode({'items': [{...item, 'deletedAt': null, 'revision': '3'}]}), 200, headers: _json);
+    }
     final r = route(options.method, options.path);
     return ResponseBody.fromString(jsonEncode(r.containsKey('_list') ? r['_list'] : r), 200, headers: _json);
   }
@@ -132,7 +158,9 @@ void main() {
 
     final adapter = FakeAdapter();
     final api = ApiClient(jar: CookieJar(), dio: Dio(BaseOptions(baseUrl: 'http://fake'))..httpClientAdapter = adapter);
-    final container = ProviderContainer(overrides: [sharedPrefsProvider.overrideWithValue(prefs), apiClientProvider.overrideWithValue(api)]);
+    FlutterSecureStorage.setMockInitialValues({});
+    final ai = FakeAi();
+    final container = ProviderContainer(overrides: [sharedPrefsProvider.overrideWithValue(prefs), apiClientProvider.overrideWithValue(api), aiHttpProvider.overrideWithValue(Dio()..httpClientAdapter = ai)]);
     addTearDown(container.dispose);
 
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const CommitApp()));
@@ -224,9 +252,58 @@ void main() {
     // saldo = 100 + 1850 − 20.83
     expect(find.text('B/. 1,929.17'), findsWidgets);
 
+    // Asistente IA: sin configurar no deja preguntar; hay que aceptar el aviso antes de poner la clave
+    container.read(routerProvider).push('/asistente');
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Configurar'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai-key')), findsNothing);
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 300, scrollable: list);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Aceptar y continuar'), 200, scrollable: list);
+    await tester.tap(find.text('Aceptar y continuar'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('ai-key')), 200, scrollable: list);
+    await tester.enterText(find.byKey(const Key('ai-key')), 'sk-ant-prueba');
+    await tester.scrollUntilVisible(find.text('Guardar y usar'), 200, scrollable: list);
+    await tester.tap(find.text('Guardar y usar'));
+    await tester.pumpAndSettle();
+    expect(container.read(aiSettingsProvider).value!.ready, isTrue);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5)); // se va el aviso de «Listo»
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '¿Cuánto gasté?');
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gastaste B/. 20.83'), findsOneWidget);
+    expect(ai.bodies.last, contains('Cuenta Ñ')); // el resultado de la herramienta lleva datos descifrados
+    expect(ai.bodies.last, isNot(contains('ana@example.com')));
+    expect(tester.takeException(), isNull);
+
+    // Registrar por chat: se propone, y solo se guarda al tocar Guardar
+    await tester.enterText(find.byType(TextField), 'pagué el almuerzo, 8.50');
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gasto · B/. 8.50'), findsOneWidget);
+    expect(adapter.saved, isEmpty);
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('✓ Guardado'), findsOneWidget);
+    expect(adapter.saved.single['type'], 'EXPENSE');
+    expect(adapter.saved.single['accountId'], idAcc);
+    expect(adapter.saved.single['payload'], isNot(contains('Almuerzo'))); // viaja cifrado
+    expect(tester.takeException(), isNull);
+
     // Bloquear descarta los datos descifrados y vuelve a pedir la clave
     container.read(sessionProvider.notifier).lock();
     await tester.pumpAndSettle();
     expect(find.text('Hola, Ana'), findsOneWidget);
+    expect(container.read(chatProvider).messages, isEmpty); // la conversación tampoco sobrevive
   });
 }

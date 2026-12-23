@@ -463,10 +463,10 @@ class HouseholdRepository {
 
   /// Crea la deuda. Con [receivedIn], además suma el monto a esa cuenta como dinero prestado (no es
   /// un ingreso); si eso falla, la deuda no queda a medias.
-  Future<void> createDebt(DebtDraft d, {String? receivedIn}) async {
+  Future<String> createDebt(DebtDraft d, {String? receivedIn}) async {
     final rowId = newId();
     final created = await api.post(_path('debts'), {'id': rowId, ..._debtBody(rowId, d)}) as Map<String, dynamic>;
-    if (receivedIn == null) return;
+    if (receivedIn == null) return rowId;
     try {
       await createTransaction(
         type: TxType.adjustmentIn,
@@ -481,6 +481,7 @@ class HouseholdRepository {
       await api.delete(_path('debts/$rowId'), query: {'expectedRevision': created['revision'].toString()});
       rethrow;
     }
+    return rowId;
   }
 
   Future<void> updateDebt(Debt debt, DebtDraft d) => api.put(_path('debts/${debt.id}'), {'expectedRevision': debt.revision, ..._debtBody(debt.id, d)});
