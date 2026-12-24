@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../data/ai/ai_settings.dart';
+import '../data/ai/usage.dart';
 import '../core/api/api_client.dart';
 import '../core/api/me.dart';
 import 'package:uuid/uuid.dart';
@@ -286,6 +287,7 @@ class SessionNotifier extends Notifier<SessionState> {
       await ref.read(biometricStoreProvider).forget(me.user.id);
       await ProfileStore().forget(me.user.id); // el perfil vive solo en este teléfono
       await AiStore().forget(me.user.id); // y las claves de IA
+      await AiUsageStore().forget(me.user.id);
     }
     await ref.read(settingsProvider.notifier).setBiometricUnlock(false);
     await _api.logout();

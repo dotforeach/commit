@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'features/accounts/accounts_screen.dart';
 import 'features/ai/ai_chat_screen.dart';
 import 'features/ai/ai_settings_screen.dart';
+import 'features/ai/ai_usage_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/settings/edit_profile_screen.dart';
 import 'features/auth/phrase_screen.dart';
@@ -94,6 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notificaciones', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/asistente', builder: (_, _) => const AiChatScreen()),
       GoRoute(path: '/asistente/configurar', builder: (_, _) => const AiSettingsScreen()),
+      GoRoute(path: '/asistente/consumo', builder: (_, _) => const AiUsageScreen()),
       GoRoute(path: '/ajustes', builder: (_, _) => const SettingsScreen()),
     ],
   );

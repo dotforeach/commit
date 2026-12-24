@@ -8,6 +8,7 @@ import '../../data/attachments.dart';
 import '../../state/ai.dart';
 import '../../state/data.dart';
 import '../../ui/widgets.dart';
+import 'ai_usage_screen.dart';
 import 'draft_card.dart';
 
 const _suggestions = ['¿En qué gasté más este mes?', 'Compara mis gastos con el mes pasado', '¿Cómo voy con mi presupuesto?', '¿Qué deuda me conviene pagar primero?'];
@@ -72,12 +73,15 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     final canWrite = ref.watch(repositoryProvider)?.household.canWrite ?? false;
     final t = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final asked = chat.messages.where((m) => m.mine).length;
+    final spent = [for (final m in chat.messages) ?m.usage];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Asistente'),
         actions: [
           if (chat.messages.isNotEmpty) IconButton(tooltip: 'Nueva conversación', icon: const Icon(Icons.add_comment_outlined), onPressed: () => ref.read(chatProvider.notifier).reset()),
+          IconButton(tooltip: 'Consumo', icon: const Icon(Icons.data_usage), onPressed: () => context.push('/asistente/consumo')),
           IconButton(tooltip: 'Configurar IA', icon: const Icon(Icons.tune), onPressed: () => context.push('/asistente/configurar')),
         ],
       ),
@@ -100,6 +104,15 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                       child: Text('${settings.provider.label} · ${settings.modelOf(settings.provider)}. Puede equivocarse: verifica las cifras.', textAlign: TextAlign.center, style: t.bodySmall),
                     ),
+                    if (asked > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                        child: Text(
+                          'Esta conversación: ${messagesLabel(asked)} · entrada ${tokens(spent.fold(0, (s, u) => s + u.input))} · salida ${tokens(spent.fold(0, (s, u) => s + u.output))} tokens',
+                          textAlign: TextAlign.center,
+                          style: t.labelMedium,
+                        ),
+                      ),
                     Expanded(
                       child: chat.messages.isEmpty
                           ? ListView(padding: const EdgeInsets.all(20), children: [
@@ -130,6 +143,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                                       if (m.image != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(m.image!.bytes, height: 160, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined)))),
                                       SelectableText(m.text, style: t.bodyLarge?.copyWith(color: m.error ? colors.onErrorContainer : m.mine ? colors.onPrimaryContainer : colors.onSurface)),
+                                      if (m.usage case final u?) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Entrada ${tokens(u.input)} · Salida ${tokens(u.output)} tokens', style: t.labelSmall)),
                                     ]),
                                   ),
                                 );

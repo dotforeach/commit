@@ -7,6 +7,8 @@ import 'package:commit_mobile/data/ai/ai_chat.dart';
 import 'package:commit_mobile/data/ai/ai_settings.dart';
 import 'package:commit_mobile/data/ai/drafts.dart';
 import 'package:commit_mobile/data/ai/finance_tools.dart';
+import 'package:commit_mobile/data/ai/usage.dart';
+import 'package:commit_mobile/data/business.dart';
 import 'package:commit_mobile/data/models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -110,6 +112,66 @@ void main() {
     });
   });
 
+  group('transferencias, abonos y Negocio', () {
+    FinanceData biz({bool allow = true, bool entitled = true}) => FinanceData(
+          baseCurrency: 'PAB',
+          today: '2026-12-23',
+          accounts: data.accounts,
+          categories: data.categories,
+          transactions: const [],
+          converter: Converter(const []),
+          debts: const [Debt(id: 'd1', name: 'Carro', kind: 'CAR_LOAN', currency: 'PAB', status: 'ACTIVE', originalAmount: '1000', payments: [], annualRate: '0.12')],
+          allowBusiness: allow,
+          business: Business(
+            entitled: entitled,
+            issuer: const Issuer(id: 'i', revision: '1', name: 'Mi taller', defaultTaxPct: '7', defaultTerms: 'Pago a 30 días'),
+            clients: const [Client(id: 'c1', revision: '1', name: 'Ferretería Sol', taxId: '8-888', email: 'sol@example.com')],
+            documents: const [
+              BizDoc(id: 'x', kind: 'INVOICE', status: 'SENT', number: 3, issueDate: '2026-12-01', dueDate: null, currency: 'PAB', clientId: 'c1', revision: '1', issuer: Party(), client: Party(name: 'Ferretería Sol', taxId: '8-888'), items: [DocItem(description: 'Pintura', quantity: '2', unitPrice: '50')], notes: '', terms: '', paidAt: null),
+            ],
+          ),
+        );
+
+    test('una transferencia pide el destino y lo recibido si cambia la moneda', () {
+      final input = <String, dynamic>{'from_account': 'banco', 'to_account': 'euros', 'amount': 20};
+      expect(() => buildDraft(1, 'propose_transfer', input, data), throwsA(isA<ToolInputException>()));
+      final d = buildDraft(1, 'propose_transfer', {...input, 'amount_received': 18}, data);
+      expect((d.accountId, d.toAccountId, d.amount, d.amountIn), ('a', 'e', '20', '18'));
+      expect(() => buildDraft(1, 'propose_transfer', {...input, 'to_account': 'banco'}, data), throwsA(isA<ToolInputException>()));
+    });
+
+    test('un abono estima el interés como la pantalla de pago', () {
+      final d = buildDraft(1, 'propose_debt_payment', {'debt': 'carro', 'amount': 100}, biz());
+      expect((d.debtId, d.accountId, d.interest, d.interestEstimated), ('d1', 'a', '10.00', true));
+      expect(() => buildDraft(1, 'propose_debt_payment', {'debt': 'carro', 'amount': 5, 'interest': 6}, biz()), throwsA(isA<ToolInputException>()));
+    });
+
+    test('Negocio está cerrado hasta que la persona lo permite', () {
+      const off = AiSettings(keys: {AiProvider.claude: 'k'});
+      List<String> names(AiSettings s, bool canWrite) => [for (final t in AiChat.of(s, dio: Dio(), today: data.today, canWrite: canWrite).tools) t.name];
+      expect(names(off, true), isNot(anyOf(contains('get_business'), contains('propose_document'))));
+      expect(names(off.copyWith(business: true), true), containsAll(['get_business', 'propose_document']));
+      expect(names(off.copyWith(business: true), false), allOf(contains('get_business'), isNot(contains('propose_document'))));
+      expect(() => biz(allow: false).run('get_business', {}), throwsA(isA<ToolInputException>()));
+      expect(() => buildDraft(1, 'propose_document', {'kind': 'quote'}, biz(allow: false)), throwsA(isA<ToolInputException>()));
+      expect(AiSettings.fromJson(off.copyWith(business: true).toJson()).business, isTrue);
+    });
+
+    test('la consulta suma lo pendiente sin enviar RUC ni correo del cliente', () {
+      final out = biz().run('get_business', {});
+      expect((jsonDecode(out) as Map)['pending_collection'], {'PAB': '100'});
+      expect(out, isNot(anyOf(contains('8-888'), contains('sol@example.com'))));
+    });
+
+    test('un documento usa el impuesto y las condiciones del negocio', () {
+      final input = <String, dynamic>{'kind': 'quote', 'client': 'sol', 'items': [{'description': 'Pintura', 'quantity': 2, 'unit_price': 50}]};
+      final d = buildDraft(1, 'propose_document', input, biz());
+      expect((d.kind, d.amount, d.doc!.clientId, d.doc!.clientName, d.doc!.dueDate, d.doc!.terms), (DraftKind.quote, '107.00', 'c1', 'Ferretería Sol', '2027-01-07', 'Pago a 30 días'));
+      expect(() => buildDraft(1, 'propose_document', {...input, 'items': []}, biz()), throwsA(isA<ToolInputException>()));
+      expect(() => buildDraft(1, 'propose_document', input, biz(entitled: false)), throwsA(isA<ToolInputException>()));
+    });
+  });
+
   group('Claude', () {
     test('ejecuta la herramienta y devuelve el contenido del modelo sin tocarlo', () async {
       final first = [
@@ -117,11 +179,13 @@ void main() {
         {'type': 'tool_use', 'id': 't1', 'name': 'get_overview', 'input': <String, dynamic>{}},
       ];
       final (dio, f) = fake([
-        (200, {'stop_reason': 'tool_use', 'content': first}),
-        (200, {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'Listo'}]}),
+        (200, {'stop_reason': 'tool_use', 'content': first, 'usage': {'input_tokens': 100, 'cache_creation_input_tokens': 900, 'cache_read_input_tokens': 0, 'output_tokens': 40}}),
+        (200, {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'Listo'}], 'usage': {'input_tokens': 200, 'cache_read_input_tokens': 900, 'output_tokens': 15}}),
       ]);
       final chat = ClaudeChat(dio: dio, apiKey: 'sk-ant-x', model: 'claude-opus-5-6', system: 's');
       expect(await chat.ask('hola', data.run), 'Listo');
+      // La entrada suma lo nuevo y lo de caché; cada vuelta anota qué se consultó.
+      expect([for (final r in chat.rounds) (r.input, r.output, r.cached, r.tools.join())], [(1000, 40, 0, 'get_overview'), (1100, 15, 900, '')]);
       expect(f.sent.first.uri.host, 'api.anthropic.com');
       expect(f.sent.first.headers['x-api-key'], 'sk-ant-x');
       expect(f.sent.first.headers.containsKey('Authorization'), isFalse);
@@ -152,6 +216,21 @@ void main() {
       expect(last['role'], 'tool');
       expect(last['tool_call_id'], 'c1');
     });
+  });
+
+  test('OpenRouter cuenta los tokens y el historial se guarda por cuenta, con tope', () async {
+    final r = AiRound.openRouter({'prompt_tokens': 500, 'completion_tokens': 20, 'prompt_tokens_details': {'cached_tokens': 300}}, ['get_debts']);
+    expect((r.input, r.output, r.cached), (500, 20, 300));
+    FlutterSecureStorage.setMockInitialValues({});
+    final store = AiUsageStore();
+    for (var i = 0; i <= maxUsageEntries; i++) {
+      await store.add('u1', AiUsageEntry(at: '$i', question: 'p$i', model: 'm', rounds: [r, r]));
+    }
+    final all = await store.read('u1');
+    expect((all.length, all.first.question, all.first.input, all.first.output), (maxUsageEntries, 'p$maxUsageEntries', 1000, 40));
+    expect(await store.read('u2'), isEmpty);
+    await store.forget('u1');
+    expect(await store.read('u1'), isEmpty);
   });
 
   test('las claves se guardan por cuenta y se pueden borrar; sin aceptar el aviso no está listo', () async {

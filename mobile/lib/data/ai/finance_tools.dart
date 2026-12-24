@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import '../../core/money/converter.dart';
 import '../../core/money/decimal.dart';
+import '../business.dart';
 import '../investments.dart';
 import '../models.dart';
 import '../period.dart';
@@ -59,6 +60,18 @@ const financeTools = <ToolSpec>[
   ToolSpec('get_recurring', 'Ingresos y gastos recurrentes, con la próxima fecha.'),
 ];
 
+/// Consulta de Negocio: solo se ofrece si la persona lo permitió en la configuración del asistente.
+const businessTools = <ToolSpec>[
+  ToolSpec('get_business', 'Cotizaciones y documentos de cobro del negocio (no son facturas fiscales), con sus líneas y totales, lo pendiente por cobrar y los nombres de los clientes. Estados: DRAFT borrador, SENT emitido, ACCEPTED aceptada, REJECTED rechazada, PAID pagado, VOID anulado.', {
+    'kind': {'type': 'string', 'enum': ['quote', 'invoice']},
+    'status': {'type': 'string', 'enum': ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED', 'PAID', 'VOID']},
+    'client': {'type': 'string', 'description': 'Nombre (o parte) del cliente'},
+    'from': _date,
+    'to': _date,
+    'limit': {'type': 'integer', 'description': 'Máximo de documentos (1 a 100, por defecto 20)'},
+  }),
+];
+
 /// Foto de los datos descifrados del hogar. Una lista nula significa que no se pudo cargar.
 class FinanceData {
   const FinanceData({
@@ -75,6 +88,8 @@ class FinanceData {
     this.deposits,
     this.investments,
     this.installmentPlans,
+    this.allowBusiness = false,
+    this.business,
   });
 
   final String baseCurrency;
@@ -91,6 +106,10 @@ class FinanceData {
   final Investments? investments;
   final List<InstallmentPlan>? installmentPlans;
 
+  /// La persona permitió que la IA vea y prepare documentos de Negocio.
+  final bool allowBusiness;
+  final Business? business;
+
   String run(String name, Map<String, dynamic> input) => jsonEncode(switch (name) {
         'get_overview' => _overview(),
         'search_transactions' => _search(input),
@@ -99,6 +118,7 @@ class FinanceData {
         'get_debts' => _debts(),
         'get_savings_and_investments' => _savings(),
         'get_recurring' => _recurring(),
+        'get_business' when allowBusiness => _business(input),
         _ => throw ToolInputException('Herramienta desconocida: $name'),
       });
 
@@ -366,6 +386,59 @@ class FinanceData {
             'next_date': r.nextRunOn,
             'active': r.active,
             'is_salary': r.isSalary,
+          },
+      ],
+    };
+  }
+
+  Map<String, Object?> _business(Map<String, dynamic> input) {
+    final biz = business;
+    if (biz == null) return {'error': _unavailable};
+    final kind = _str(input, 'kind');
+    final status = _str(input, 'status');
+    final client = _str(input, 'client')?.toLowerCase();
+    final from = _day(input, 'from'), to = _day(input, 'to');
+    final list = [
+      for (final d in biz.documents)
+        if ((kind == null || d.kind == (kind == 'quote' ? 'QUOTE' : 'INVOICE')) &&
+            (status == null || d.status == status) &&
+            (client == null || d.client.name.toLowerCase().contains(client)) &&
+            (from == null || d.issueDate.compareTo(from) >= 0) &&
+            (to == null || d.issueDate.compareTo(to) <= 0))
+          d,
+    ]..sort((a, b) => b.issueDate.compareTo(a.issueDate));
+    final limit = (_num(input, 'limit') ?? 20).toInt().clamp(1, 100);
+    Map<String, String> sumBy(bool Function(BizDoc) test) {
+      final sums = <String, List<String>>{};
+      for (final d in list.where(test)) {
+        (sums[d.currency] ??= []).add(d.totals.total);
+      }
+      return {for (final e in sums.entries) e.key: addDecimals(e.value)};
+    }
+
+    return {
+      'has_business_profile': biz.enabled,
+      'plan_allows_creating': biz.entitled,
+      'clients': [for (final c in biz.clients) c.name],
+      'matches': list.length,
+      // Sobre todos los que coinciden, por moneda.
+      'pending_collection': sumBy((d) => !d.isQuote && d.status == 'SENT'),
+      'collected': sumBy((d) => !d.isQuote && d.status == 'PAID'),
+      'quotes_awaiting_answer': sumBy((d) => d.isQuote && d.status == 'SENT'),
+      'documents': [
+        for (final d in list.take(limit))
+          {
+            'kind': d.isQuote ? 'quote' : 'invoice',
+            if (d.number != null) 'number': docNumber(d.number),
+            'status': d.status,
+            'issue_date': d.issueDate,
+            if (d.dueDate != null) 'due_date': d.dueDate,
+            if (d.paidAt != null) 'paid_at': d.paidAt,
+            'client': d.client.name,
+            'currency': d.currency,
+            'total': d.totals.total,
+            'items': [for (final i in d.items) {'description': i.description, 'quantity': i.quantity, 'unit_price': i.unitPrice, 'discount_pct': i.discountPct, 'tax_pct': i.taxPct}],
+            if (d.notes.isNotEmpty) 'notes': d.notes,
           },
       ],
     };

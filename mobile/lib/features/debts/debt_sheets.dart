@@ -256,12 +256,6 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
       interestPart: interest,
       description: 'Pago de ${widget.debt.name}',
     );
-    // Si ya no queda saldo, la deuda pasa a "saldada" (con la revisión nueva que dejó el pago).
-    final remaining = subDecimals(widget.debt.balance, principal ?? amount);
-    if (widget.debt.status == 'ACTIVE' && compareDecimals(remaining, '0') <= 0) {
-      final fresh = (await repo.debts()).where((x) => x.id == widget.debt.id).firstOrNull;
-      if (fresh != null) await repo.updateDebt(fresh, DebtDraft.fromDebt(fresh, status: 'PAID_OFF'));
-    }
     ref.invalidate(debtsProvider);
     ref.invalidate(transactionsProvider);
     return null;

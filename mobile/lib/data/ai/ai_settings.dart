@@ -17,7 +17,7 @@ enum AiProvider {
 const aiConsentVersion = 2;
 
 class AiSettings {
-  const AiSettings({this.provider = AiProvider.claude, this.keys = const {}, this.models = const {}, this.zeroRetention = true, this.consentVersion = 0, this.consentAt = ''});
+  const AiSettings({this.provider = AiProvider.claude, this.keys = const {}, this.models = const {}, this.zeroRetention = true, this.business = false, this.consentVersion = 0, this.consentAt = ''});
 
   final AiProvider provider;
   final Map<AiProvider, String> keys;
@@ -25,6 +25,9 @@ class AiSettings {
 
   /// Solo OpenRouter: exigir proveedores con retención cero y sin recolección de datos.
   final bool zeroRetention;
+
+  /// Deja que la IA consulte y prepare documentos de Negocio (datos de clientes incluidos).
+  final bool business;
   final int consentVersion;
   final String consentAt;
 
@@ -33,11 +36,12 @@ class AiSettings {
   String modelOf(AiProvider p) => models[p] ?? p.defaultModel;
   bool get ready => accepted && keyOf(provider).isNotEmpty && modelOf(provider).isNotEmpty;
 
-  AiSettings copyWith({AiProvider? provider, Map<AiProvider, String>? keys, Map<AiProvider, String>? models, bool? zeroRetention, int? consentVersion, String? consentAt}) => AiSettings(
+  AiSettings copyWith({AiProvider? provider, Map<AiProvider, String>? keys, Map<AiProvider, String>? models, bool? zeroRetention, bool? business, int? consentVersion, String? consentAt}) => AiSettings(
         provider: provider ?? this.provider,
         keys: keys ?? this.keys,
         models: models ?? this.models,
         zeroRetention: zeroRetention ?? this.zeroRetention,
+        business: business ?? this.business,
         consentVersion: consentVersion ?? this.consentVersion,
         consentAt: consentAt ?? this.consentAt,
       );
@@ -47,6 +51,7 @@ class AiSettings {
         'keys': {for (final e in keys.entries) e.key.name: e.value},
         'models': {for (final e in models.entries) e.key.name: e.value},
         'zeroRetention': zeroRetention,
+        'business': business,
         'consentVersion': consentVersion,
         'consentAt': consentAt,
       };
@@ -61,6 +66,7 @@ class AiSettings {
       keys: byProvider(j['keys']),
       models: byProvider(j['models']),
       zeroRetention: j['zeroRetention'] != false,
+      business: j['business'] == true,
       consentVersion: (j['consentVersion'] as num?)?.toInt() ?? 0,
       consentAt: '${j['consentAt'] ?? ''}',
     );

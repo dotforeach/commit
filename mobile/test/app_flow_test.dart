@@ -12,6 +12,7 @@ import 'package:commit_mobile/core/api/api_client.dart';
 import 'package:commit_mobile/core/crypto/aead.dart';
 import 'package:commit_mobile/core/crypto/b64.dart';
 import 'package:commit_mobile/state/ai.dart';
+import 'package:commit_mobile/state/data.dart';
 import 'package:commit_mobile/state/session.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:commit_mobile/state/settings.dart';
@@ -40,6 +41,14 @@ const idInsurance = '0198a1b2-0000-7000-8000-0000000000a2';
 const idAcc = '0198a1b2-0000-7000-8000-0000000000b1';
 const idTxIncome = '0198a1b2-0000-7000-8000-0000000000c1';
 const idTxExpense = '0198a1b2-0000-7000-8000-0000000000c2';
+const idSavings = '0198a1b2-0000-7000-8000-0000000000b2';
+const idDebt = '0198a1b2-0000-7000-8000-0000000000d1';
+const idIssuer = '0198a1b2-0000-7000-8000-0000000000e1';
+
+Map<String, dynamic> _account(String id, String name) => {
+      'id': id, 'type': 'CHECKING', 'currency': 'PAB', 'archivedAt': null, 'deletedAt': null, 'keyVersion': 1, 'creditCard': null,
+      'payload': seal('accounts', id, {'name': name, 'initialBalance': '100', 'institution': null, 'color': null, 'icon': null, 'includeInNetWorth': true}),
+    };
 
 Map<String, dynamic> route(String method, String path) {
   final base = '/api/households/$hid';
@@ -97,6 +106,14 @@ Map<String, dynamic> route(String method, String path) {
         'hasMore': false,
         'nextSince': '2',
       };
+    case _ when key == 'GET $base/business':
+      return {
+        'entitled': true,
+        'clients': [
+          {'id': idIssuer, 'isIssuer': true, 'revision': '1', 'keyVersion': 1, 'payload': seal('business_clients', idIssuer, {'name': 'Mi taller', 'defaultTaxPct': '7'})},
+        ],
+        'documents': [],
+      };
     case _ when key == 'GET $base/budgets' || key == 'GET $base/debts' || key == 'GET $base/goals':
       return {'items': []};
   }
@@ -106,15 +123,23 @@ Map<String, dynamic> route(String method, String path) {
 /// Proveedor de IA simulado: primero pide el resumen y luego responde.
 class FakeAi implements HttpClientAdapter {
   final bodies = <String>[];
+
+  /// Si no está vacío, la siguiente respuesta es llamar a esta herramienta (y luego contestar).
+  ({String name, Map<String, dynamic> input})? call;
+
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     bodies.add(jsonEncode(options.data));
-    final reply = bodies.length == 1
+    final next = call;
+    call = null;
+    final reply = next != null
+        ? {'stop_reason': 'tool_use', 'content': [{'type': 'tool_use', 'id': 't${bodies.length}', 'name': next.name, 'input': next.input}]}
+        : bodies.length == 1
         ? {'stop_reason': 'tool_use', 'content': [{'type': 'tool_use', 'id': 't1', 'name': 'get_overview', 'input': <String, dynamic>{}}]}
         : bodies.length == 3
             ? {'stop_reason': 'tool_use', 'content': [{'type': 'tool_use', 'id': 't2', 'name': 'propose_movement', 'input': {'kind': 'expense', 'amount': 8.5, 'description': 'Almuerzo'}}]}
             : {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': bodies.length == 2 ? 'Gastaste B/. 20.83' : 'Revisa y guarda'}]};
-    return ResponseBody.fromString(jsonEncode(reply), 200, headers: FakeAdapter._json);
+    return ResponseBody.fromString(jsonEncode({...reply, 'usage': {'input_tokens': 1200, 'output_tokens': 30}}), 200, headers: FakeAdapter._json);
   }
 
   @override
@@ -124,17 +149,31 @@ class FakeAi implements HttpClientAdapter {
 class FakeAdapter implements HttpClientAdapter {
   final requests = <String>[];
   final saved = <Map<String, dynamic>>[];
+
+  /// Cuerpos de lo que se guardó fuera de movimientos sueltos (transferencias, abonos, documentos).
+  final posts = <String, Map<String, dynamic>>{};
+
+  /// Agrega una segunda cuenta, una deuda y el perfil de Negocio.
+  bool extras = false;
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final key = '${options.method} ${options.path}';
     requests.add(key);
     if (options.path == '/api/auth/refresh') return ResponseBody.fromString(jsonEncode({'message': 'Sesión vencida'}), 401, headers: _json);
+    if (options.method == 'POST' && (options.path.endsWith('/payments') || options.path.endsWith('/business/documents') || (options.path.endsWith('/transactions') && ((options.data as Map)['items'] as List).length == 2))) {
+      posts[options.path.split('/').last] = (options.data as Map).cast<String, dynamic>();
+      return ResponseBody.fromString('{}', 200, headers: _json);
+    }
     if (options.method == 'POST' && options.path.endsWith('/transactions')) {
       final item = ((options.data as Map)['items'] as List).single as Map<String, dynamic>;
       saved.add(item);
       return ResponseBody.fromString(jsonEncode({'items': [{...item, 'deletedAt': null, 'revision': '3'}]}), 200, headers: _json);
     }
     final r = route(options.method, options.path);
+    if (extras && options.path.endsWith('/accounts')) (r['items'] as List).add(_account(idSavings, 'Ahorro'));
+    if (extras && options.path.endsWith('/debts')) {
+      (r['items'] as List).add({'id': idDebt, 'kind': 'PERSONAL_LOAN', 'currency': 'PAB', 'status': 'ACTIVE', 'revision': '1', 'keyVersion': 1, 'rateType': 'NONE', 'amortization': 'FRENCH', 'startDate': _today(), 'accountId': null, 'payments': [], 'payload': seal('debts', idDebt, {'name': 'Préstamo de Ana', 'originalAmount': '500'})});
+    }
     return ResponseBody.fromString(jsonEncode(r.containsKey('_list') ? r['_list'] : r), 200, headers: _json);
   }
 
@@ -145,7 +184,7 @@ class FakeAdapter implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.8.0', buildNumber: '10', buildSignature: '');
+  PackageInfo.setMockInitialValues(appName: 'Commit', packageName: 'com.example.commit', version: '1.9.0', buildNumber: '11', buildSignature: '');
   GoogleFonts.config.allowRuntimeFetching = false;
 
   testWidgets('login → desbloqueo → plan con datos descifrados', (tester) async {
@@ -221,8 +260,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Sueldo'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Sueldo'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Commit v1.8.0 (10)'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Commit v1.8.0 (10)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Commit v1.9.0 (11)'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Commit v1.9.0 (11)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Plan'), -300, scrollable: find.byType(Scrollable).first);
 
     // Plan de finanzas: categorías descifradas
@@ -283,6 +322,18 @@ void main() {
     expect(ai.bodies.last, contains('Cuenta Ñ')); // el resultado de la herramienta lleva datos descifrados
     expect(ai.bodies.last, isNot(contains('ana@example.com')));
     expect(tester.takeException(), isNull);
+    // Dos vueltas (consulta y respuesta): se suman y quedan en el historial
+    expect(find.text('Entrada 2,400 · Salida 60 tokens'), findsOneWidget);
+    expect(find.text('Esta conversación: 1 mensaje · entrada 2,400 · salida 60 tokens'), findsOneWidget);
+    await tester.tap(find.byTooltip('Consumo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('¿Cuánto gasté?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paso 1: entrada 1,200, salida 30 · consultó resumen de cuentas'), findsOneWidget);
+    expect(find.text('Paso 2: entrada 1,200, salida 30 · respuesta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
 
     // Registrar por chat: se propone, y solo se guarda al tocar Guardar
     await tester.enterText(find.byType(TextField), 'pagué el almuerzo, 8.50');
@@ -299,6 +350,47 @@ void main() {
     expect(adapter.saved.single['accountId'], idAcc);
     expect(adapter.saved.single['payload'], isNot(contains('Almuerzo'))); // viaja cifrado
     expect(tester.takeException(), isNull);
+
+    // Transferencia, abono y cotización: también se proponen y se guardan al confirmar
+    adapter.extras = true;
+    container.invalidate(accountsProvider);
+    container.invalidate(debtsProvider);
+    Future<void> propose(String name, Map<String, dynamic> input, String title, String button, String path) async {
+      ai.call = (name: name, input: input);
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.byTooltip('Enviar'));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(adapter.posts.containsKey(path), isFalse);
+      await tester.ensureVisible(find.widgetWithText(FilledButton, button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, button));
+      await tester.pumpAndSettle();
+      expect(adapter.posts.containsKey(path), isTrue);
+      expect(tester.takeException(), isNull);
+    }
+
+    await propose('propose_transfer', {'from_account': 'Cuenta Ñ', 'to_account': 'Ahorro', 'amount': 25}, 'Transferencia · B/. 25.00', 'Guardar', 'transactions');
+    expect([for (final i in adapter.posts['transactions']!['items'] as List) (i as Map)['type']], ['TRANSFER_OUT', 'TRANSFER_IN']);
+    await propose('propose_debt_payment', {'debt': 'Préstamo de Ana', 'amount': 50, 'account': 'Ahorro'}, 'Abono · B/. 50.00', 'Guardar', 'payments');
+    expect((adapter.posts['payments']!['transaction'] as Map)['accountId'], idSavings);
+
+    // Negocio: bloqueado hasta activar el interruptor
+    expect(ai.bodies.last, isNot(contains('"propose_document"')));
+    container.read(routerProvider).push('/asistente/configurar');
+    await tester.pumpAndSettle();
+    final flag = find.byKey(const Key('ai-business'));
+    await tester.scrollUntilVisible(flag, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(flag);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: flag, matching: find.byType(Switch)));
+    await tester.pumpAndSettle();
+    expect(container.read(aiSettingsProvider).value!.business, isTrue);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    await propose('propose_document', {'kind': 'quote', 'client': 'Ferretería Sol', 'items': [{'description': 'Pintura', 'quantity': 2, 'unit_price': 50}]}, 'Cotización · B/. 107.00', 'Guardar borrador', 'documents');
+    expect(adapter.posts['documents']!['kind'], 'QUOTE');
+    expect(adapter.posts['documents']!['payload'], isNot(contains('Pintura'))); // viaja cifrado
 
     // Bloquear descarta los datos descifrados y vuelve a pedir la clave
     container.read(sessionProvider.notifier).lock();

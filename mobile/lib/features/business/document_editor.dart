@@ -8,8 +8,9 @@ import '../../ui/form_sheet.dart';
 import 'business_screen.dart';
 
 /// Abre el editor de un borrador: nuevo, de otro documento (cotización → cobro) o existente.
-Future<void> openEditor(BuildContext context, {required String kind, BizDoc? doc, BizDoc? from}) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => DocumentEditor(kind: kind, doc: doc, from: from)));
+/// Devuelve `true` si se guardó.
+Future<bool?> openEditor(BuildContext context, {required String kind, BizDoc? doc, BizDoc? from, DateTime? issue, DateTime? due}) =>
+    Navigator.of(context).push(MaterialPageRoute<bool>(fullscreenDialog: true, builder: (_) => DocumentEditor(kind: kind, doc: doc, from: from, issue: issue, due: due)));
 
 class _ItemCtl {
   _ItemCtl(DocItem i)
@@ -28,9 +29,12 @@ class _ItemCtl {
 }
 
 class DocumentEditor extends ConsumerStatefulWidget {
-  const DocumentEditor({super.key, required this.kind, this.doc, this.from});
+  const DocumentEditor({super.key, required this.kind, this.doc, this.from, this.issue, this.due});
   final String kind;
   final BizDoc? doc, from;
+
+  /// Fechas iniciales de un documento nuevo (si vienen dadas).
+  final DateTime? issue, due;
   @override
   ConsumerState<DocumentEditor> createState() => _DocumentEditorState();
 }
@@ -40,8 +44,8 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor> {
   String? _clientId;
   late final _clientName = TextEditingController(text: _src?.client.name ?? '');
   late String _currency = _src?.currency ?? ref.read(repositoryProvider)!.baseCurrency;
-  late DateTime _issue = widget.doc == null ? DateTime.now() : DateTime.parse(widget.doc!.issueDate);
-  late DateTime? _due = widget.doc?.dueDate != null ? DateTime.parse(widget.doc!.dueDate!) : DateTime.now().add(Duration(days: widget.kind == 'QUOTE' ? 15 : 30));
+  late DateTime _issue = widget.doc == null ? widget.issue ?? DateTime.now() : DateTime.parse(widget.doc!.issueDate);
+  late DateTime? _due = widget.doc?.dueDate != null ? DateTime.parse(widget.doc!.dueDate!) : widget.due ?? DateTime.now().add(Duration(days: widget.kind == 'QUOTE' ? 15 : 30));
   late final _notes = TextEditingController(text: _src?.notes ?? '');
   late final _terms = TextEditingController(text: _src?.terms ?? '');
   late final List<_ItemCtl> _items;
@@ -100,7 +104,7 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor> {
             ),
           );
       ref.invalidate(businessProvider);
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = businessError(e));
     } finally {

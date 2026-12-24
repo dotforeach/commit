@@ -220,7 +220,8 @@ class HouseholdRepository {
   }
 
   /// Transferencia entre cuentas: dos filas (salida y entrada) del mismo grupo.
-  Future<void> createTransfer({
+  /// Devuelve el id de la salida (para adjuntarle el comprobante).
+  Future<String> createTransfer({
     required String fromAccountId,
     required String toAccountId,
     required String date,
@@ -245,9 +246,11 @@ class HouseholdRepository {
       };
     }
 
+    final out = leg('TRANSFER_OUT', fromAccountId, amountOut);
     await api.post(_path('transactions'), {
-      'items': [leg('TRANSFER_OUT', fromAccountId, amountOut), leg('TRANSFER_IN', toAccountId, amountIn)],
+      'items': [out, leg('TRANSFER_IN', toAccountId, amountIn)],
     });
+    return out['id'] as String;
   }
 
   /// Borra un movimiento (o la transferencia entera: el servidor borra las dos patas).
@@ -488,8 +491,9 @@ class HouseholdRepository {
 
   Future<void> deleteDebt(Debt debt) => api.delete(_path('debts/${debt.id}'), query: {'expectedRevision': debt.revision});
 
-  /// Registra el pago: el gasto en la cuenta de origen y el pago de la deuda, juntos.
-  Future<void> addDebtPayment(
+  /// Registra el pago: el gasto en la cuenta de origen y el pago de la deuda, juntos. Si ya no queda
+  /// saldo, la deuda pasa a saldada. Devuelve el id del gasto.
+  Future<String> addDebtPayment(
     Debt debt, {
     required String date,
     required String accountId,
@@ -519,6 +523,16 @@ class HouseholdRepository {
       'keyVersion': payment.keyVersion,
       'transaction': {'id': txId, 'accountId': accountId, 'categoryId': categoryId, 'payload': tx.payload, 'keyVersion': tx.keyVersion},
     });
+    if (debt.status == 'ACTIVE' && compareDecimals(subDecimals(debt.balance, principalPart ?? amount), '0') <= 0) {
+      try {
+        // Con la revisión nueva que dejó el pago.
+        final fresh = (await debts()).where((x) => x.id == debt.id).firstOrNull;
+        if (fresh != null) await updateDebt(fresh, DebtDraft.fromDebt(fresh, status: 'PAID_OFF'));
+      } catch (_) {
+        // El pago ya quedó guardado: no se reporta como fallo para que no se registre dos veces.
+      }
+    }
+    return txId;
   }
 
   Future<void> deleteDebtPayment(Debt debt, DebtPayment p) => api.delete(_path('debts/${debt.id}/payments/${p.id}'));
