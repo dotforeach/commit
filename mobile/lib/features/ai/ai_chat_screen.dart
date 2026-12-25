@@ -81,6 +81,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
         title: const Text('Asistente'),
         actions: [
           if (chat.messages.isNotEmpty) IconButton(tooltip: 'Nueva conversación', icon: const Icon(Icons.add_comment_outlined), onPressed: () => ref.read(chatProvider.notifier).reset()),
+          IconButton(tooltip: 'Historial', icon: const Icon(Icons.history), onPressed: () => context.push('/asistente/historial')),
           IconButton(tooltip: 'Consumo', icon: const Icon(Icons.data_usage), onPressed: () => context.push('/asistente/consumo')),
           IconButton(tooltip: 'Configurar IA', icon: const Icon(Icons.tune), onPressed: () => context.push('/asistente/configurar')),
         ],
@@ -88,7 +89,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       body: SafeArea(
         child: settings == null
             ? const Center(child: CircularProgressIndicator())
-            : !settings.ready
+            : !settings.ready && chat.messages.isEmpty
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(28),
@@ -104,6 +105,11 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                       child: Text('${settings.provider.label} · ${settings.modelOf(settings.provider)}. Puede equivocarse: verifica las cifras.', textAlign: TextAlign.center, style: t.bodySmall),
                     ),
+                    if (chat.unsaved)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                        child: Text('Parte de esta conversación no se pudo guardar en el historial.', textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: colors.error)),
+                      ),
                     if (asked > 0)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -142,11 +148,15 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                                     ),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                                       if (m.image != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(m.image!.bytes, height: 160, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined)))),
+                                      if (m.photo) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('📷 Se envió con una foto', style: t.labelSmall?.copyWith(color: colors.onPrimaryContainer))),
                                       SelectableText(m.text, style: t.bodyLarge?.copyWith(color: m.error ? colors.onErrorContainer : m.mine ? colors.onPrimaryContainer : colors.onSurface)),
                                       if (m.usage case final u?) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Entrada ${tokens(u.input)} · Salida ${tokens(u.output)} tokens', style: t.labelSmall)),
                                     ]),
                                   ),
                                 );
+                                if (m.past.isNotEmpty) {
+                                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [bubble, for (final d in m.past) PastDraftCard(d)]);
+                                }
                                 if (m.drafts.isEmpty) return bubble;
                                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [bubble, for (final d in m.drafts) DraftCard(d, key: ValueKey(d.id))]);
                               },

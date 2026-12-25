@@ -87,6 +87,8 @@ export async function createAccount(
 export async function pick(page: Page, label: string, option: string) {
   await page.getByRole('dialog').getByRole('combobox', { name: label, exact: true }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
+  // Que el panel termine de cerrarse: si no, la siguiente selección toma una opción que está por desaparecer.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
 const MAILPIT = 'http://localhost:8025/api/v1';

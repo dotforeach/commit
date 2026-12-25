@@ -128,15 +128,19 @@ export class TransactionsService {
     }
   }
 
-  async createSingle(d: SingleDraft): Promise<void> {
+  /** Devuelve el id (para adjuntarle un comprobante). */
+  async createSingle(d: SingleDraft): Promise<string> {
     const id = uuidv7();
     const item = await this.encrypt(id, { ...d, transferGroupId: null });
     await this.save('post', [item]);
+    return id;
   }
 
-  async createTransfer(d: TransferDraft): Promise<void> {
-    const group = uuidv7();
-    await this.save('post', await this.transferLegs(d, group, uuidv7(), uuidv7()));
+  /** Devuelve el id de la salida. */
+  async createTransfer(d: TransferDraft): Promise<string> {
+    const outId = uuidv7();
+    await this.save('post', await this.transferLegs(d, uuidv7(), outId, uuidv7()));
+    return outId;
   }
 
   async updateSingle(existing: Transaction, d: SingleDraft): Promise<void> {

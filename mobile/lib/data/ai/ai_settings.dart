@@ -14,7 +14,7 @@ enum AiProvider {
 }
 
 /// Subir este número obliga a aceptar el aviso de nuevo (cuando cambie lo que se envía).
-const aiConsentVersion = 2;
+const aiConsentVersion = 3;
 
 class AiSettings {
   const AiSettings({this.provider = AiProvider.claude, this.keys = const {}, this.models = const {}, this.zeroRetention = true, this.business = false, this.consentVersion = 0, this.consentAt = ''});

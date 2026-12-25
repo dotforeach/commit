@@ -61,7 +61,7 @@ export class DebtsService {
     const id = uuidv7();
     const debt = await this.decrypt(await firstValueFrom(this.http.post<DebtDto>(this.base(), { id, ...(await this.encrypt(id, draft)) })));
     this.upsert(debt);
-    if (!received) return;
+    if (!received) return id;
     try {
       await this.transactions.createSingle({
         type: 'ADJUSTMENT_IN',
@@ -78,6 +78,7 @@ export class DebtsService {
       throw error;
     }
     await this.transactions.load();
+    return id;
   }
 
   async update(debt: Debt, draft: DebtDraft) {
@@ -105,6 +106,7 @@ export class DebtsService {
     } satisfies RequestBody<'/api/households/{householdId}/debts/{id}/payments', 'post'>;
     this.upsert(await this.decrypt(await firstValueFrom(this.http.post<DebtDto>(`${this.base()}/${debt.id}/payments`, body))));
     await this.transactions.load();
+    return txId;
   }
 
   /** Corrige en qué se fue un pago; el monto y el movimiento no cambian. */

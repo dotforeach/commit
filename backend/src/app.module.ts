@@ -6,6 +6,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
 import { StatusModule } from './status/status.module.js';
 import { BusinessModule } from './business/business.controller.js';
+import { AiHistoryModule } from './ai/ai-history.controller.js';
 import { AdminModule } from './admin/admin.controller.js';
 import { LearningModule } from './learning/learning.controller.js';
 import { MessagesModule } from './messages/messages.controller.js';
@@ -79,6 +80,7 @@ import { RedisModule } from './redis/redis.module.js';
     LearningModule,
     AdminModule,
     BusinessModule,
+    AiHistoryModule,
     BackupModule,
     MessagesModule,
   ],

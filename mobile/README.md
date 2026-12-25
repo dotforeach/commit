@@ -23,11 +23,12 @@ Los totales del plan se calculan en la **moneda base del hogar**; los movimiento
 
 ## Asistente IA (`lib/data/ai`)
 
-- El teléfono habla directo con Anthropic u OpenRouter; las claves y la conversación no pasan por el servidor de Commit.
+- El teléfono habla directo con Anthropic u OpenRouter; las claves no pasan por el servidor de Commit.
 - El modelo consulta los datos con herramientas que se calculan en el teléfono. Recibe el resultado de cada consulta, **sin cifrar**.
 - Puede **proponer** un gasto, ingreso, deuda, transferencia entre cuentas o abono a una deuda (con texto o con la foto de un comprobante). Solo se guarda al tocar «Guardar»; la foto queda como adjunto cifrado.
 - **Negocio** (cotizaciones y cobros): bloqueado por defecto. Con «Permitir documentos de Negocio» la IA puede consultarlos y preparar **borradores**; emitir, cobrar y anular se sigue haciendo a mano. De los clientes solo se envía el nombre (no RUC, correo, teléfono ni dirección).
 - Las claves se guardan en el llavero por cuenta y se borran al cerrar sesión. La conversación vive en memoria y se borra al bloquear.
+- **Historial:** las conversaciones se guardan cifradas con la clave del hogar en el servidor (`/ai/conversations`), así se ven también en la web. Solo las ve su dueño. No se guardan las fotos; las propuestas recuperadas se muestran pero no se pueden guardar desde ahí.
 - **Consumo:** cada respuesta muestra los tokens de entrada y salida, y en «Consumo» queda el historial de las últimas 100 preguntas con el detalle por paso. Ese historial (incluye el texto de la pregunta) se guarda en el llavero del teléfono y se borra al cerrar sesión.
 - En OpenRouter, «Exigir retención cero» (activado por defecto) envía `zdr` y `data_collection: deny`.
 

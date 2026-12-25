@@ -172,6 +172,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/plan/plan-page').then((m) => m.PlanPage),
   },
   {
+    path: 'asistente',
+    canActivate: [authGuard, unlockedGuard],
+    loadComponent: () => import('./features/assistant/assistant-page').then((m) => m.AssistantPage),
+  },
+  {
     path: 'por-revisar',
     canActivate: [authGuard, unlockedGuard],
     loadComponent: () => import('./features/receipts/review-page').then((m) => m.ReviewPage),

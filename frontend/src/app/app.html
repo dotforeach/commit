@@ -15,6 +15,9 @@
         <app-messages-link />
         <app-notifications-bell />
       }
+      <a mat-icon-button routerLink="/asistente" [attr.aria-label]="t('nav.assistant')" [attr.title]="t('nav.assistant')" data-testid="nav-assistant" class="hide-xs">
+        <mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>
+      </a>
       <a mat-icon-button routerLink="/por-revisar" [attr.aria-label]="t('nav.review')" [attr.title]="t('nav.review')" data-testid="nav-review" class="hide-xs">
         <mat-icon fontSet="material-symbols-outlined">receipt_long</mat-icon>
       </a>

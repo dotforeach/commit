@@ -155,10 +155,44 @@ class FakeAdapter implements HttpClientAdapter {
 
   /// Agrega una segunda cuenta, una deuda y el perfil de Negocio.
   bool extras = false;
+
+  /// Historial del asistente tal como lo guardaría el servidor (bytes cifrados).
+  final conversations = <String, Map<String, dynamic>>{};
+  final messages = <String, List<Map<String, dynamic>>>{};
+
+  ResponseBody? _history(RequestOptions o) {
+    final path = o.path.split('/ai/conversations');
+    if (path.length != 2) return null;
+    final parts = path[1].split('/').where((p) => p.isNotEmpty).toList();
+    final body = o.data is Map ? (o.data as Map).cast<String, dynamic>() : <String, dynamic>{};
+    final Object reply;
+    if (parts.isEmpty && o.method == 'POST') {
+      conversations[body['id'] as String] = {...body, 'createdAt': '2026-12-24T10:00:00Z', 'updatedAt': '2026-12-24T10:00:00Z'};
+      messages[body['id'] as String] = [];
+      reply = {};
+    } else if (parts.isEmpty) {
+      reply = {'items': conversations.values.toList()};
+    } else if (o.method == 'GET') {
+      reply = {...conversations[parts.first]!, 'messages': messages[parts.first]};
+    } else if (o.method == 'POST') {
+      messages[parts.first]!.addAll([for (final m in body['items'] as List) <String, dynamic>{...m as Map}]);
+      reply = {};
+    } else if (o.method == 'PUT') {
+      messages[parts.first]!.firstWhere((m) => m['id'] == parts.last).addAll(body);
+      reply = {};
+    } else {
+      conversations.remove(parts.first);
+      reply = {};
+    }
+    return ResponseBody.fromString(jsonEncode(reply), 200, headers: _json);
+  }
+
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final key = '${options.method} ${options.path}';
     requests.add(key);
+    final history = _history(options);
+    if (history != null) return history;
     if (options.path == '/api/auth/refresh') return ResponseBody.fromString(jsonEncode({'message': 'Sesión vencida'}), 401, headers: _json);
     if (options.method == 'POST' && (options.path.endsWith('/payments') || options.path.endsWith('/business/documents') || (options.path.endsWith('/transactions') && ((options.data as Map)['items'] as List).length == 2))) {
       posts[options.path.split('/').last] = (options.data as Map).cast<String, dynamic>();
@@ -391,6 +425,25 @@ void main() {
     await propose('propose_document', {'kind': 'quote', 'client': 'Ferretería Sol', 'items': [{'description': 'Pintura', 'quantity': 2, 'unit_price': 50}]}, 'Cotización · B/. 107.00', 'Guardar borrador', 'documents');
     expect(adapter.posts['documents']!['kind'], 'QUOTE');
     expect(adapter.posts['documents']!['payload'], isNot(contains('Pintura'))); // viaja cifrado
+
+    // Historial: se guardó cifrado, se puede retomar y lo guardado no se vuelve a ofrecer
+    expect(adapter.conversations.length, 2); // una antes de permitir Negocio y otra después
+    expect(jsonEncode([adapter.conversations, adapter.messages]), isNot(anyOf(contains('Pintura'), contains('Cuánto gasté'))));
+    await tester.tap(find.byTooltip('Historial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('¿Cuánto gasté?'));
+    await tester.pumpAndSettle();
+    final restored = container.read(chatProvider).messages;
+    expect([for (final m in restored.take(2)) m.text], ['¿Cuánto gasté?', 'Gastaste B/. 20.83']);
+    expect(restored.expand((m) => m.drafts), isEmpty);
+    expect([for (final d in restored.expand((m) => m.past)) d.status], containsAll(['saved']));
+    expect(find.widgetWithText(FilledButton, 'Guardar'), findsNothing);
+    await tester.enterText(find.byType(TextField), '¿Y ayer?');
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+    expect(ai.bodies.last, contains('Gastaste B/. 20.83')); // el modelo recibe lo hablado antes
+    expect(adapter.conversations.length, 2); // sigue en la misma conversación
+    expect(tester.takeException(), isNull);
 
     // Bloquear descarta los datos descifrados y vuelve a pedir la clave
     container.read(sessionProvider.notifier).lock();

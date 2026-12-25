@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/money/decimal.dart';
 import '../../data/ai/drafts.dart';
+import '../../data/ai/history.dart';
 import '../../data/business.dart';
 import '../../data/models.dart';
 import '../../data/period.dart';
@@ -111,6 +112,28 @@ class DraftCard extends ConsumerWidget {
             DraftStatus.discarded => [Text('Descartado, no se guardó', style: t.bodySmall)],
           },
           if (d.note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(d.note!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Propuesta de una conversación guardada: solo se muestra, para no registrarla dos veces.
+class PastDraftCard extends ConsumerWidget {
+  const PastDraftCard(this.draft, {super.key});
+  final SavedDraft draft;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    final kind = DraftKind.values.where((k) => k.name == draft.kind).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SoftCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${kind?.label ?? 'Propuesta'} · ${ref.watch(moneyProvider)(draft.amount, draft.currency)}', style: t.titleMedium),
+          if (draft.description.isNotEmpty) Text(draft.description, style: t.bodyMedium),
+          Text(switch (draft.status) { 'saved' => '✓ Guardado', 'discarded' => 'Descartado, no se guardó', _ => 'No se guardó' }, style: t.bodySmall),
         ]),
       ),
     );

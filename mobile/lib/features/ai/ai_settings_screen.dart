@@ -13,6 +13,7 @@ const aiDisclaimer = <(String, String)>[
   ('Las fotos también', 'Si adjuntas una foto, se envía completa al proveedor, con todo lo que se vea en ella (nombres, números de tarjeta, direcciones). Revísala antes. Lo que la IA proponga registrar solo se guarda si tú lo confirmas.'),
   ('Incluye lo compartido', 'En un hogar compartido también se envía lo que registraron las otras personas. Asegúrate de tener su permiso.'),
   ('Rigen las reglas del proveedor', 'Anthropic u OpenRouter (y la empresa del modelo que elijas) pueden guardar, revisar o procesar esa información según sus propios términos y políticas de privacidad, posiblemente fuera de Panamá. Commit no controla eso ni puede borrarlo.'),
+  ('Se guarda tu historial', 'Tus conversaciones se guardan cifradas en Commit para que las veas en el teléfono y en la web. Solo tú las ves: ni Commit ni las otras personas del hogar. Puedes borrarlas desde Historial.'),
   ('Tu clave y tus costos', 'Usas tu propia API key y el proveedor te cobra a ti. La clave se guarda solo en el llavero de este teléfono. Cuídala y ponle un límite de gasto.'),
   ('La IA se equivoca', 'Puede dar cifras o consejos incorrectos. No es asesoría financiera, fiscal ni legal: verifica antes de decidir.'),
   ('Bajo tu responsabilidad', 'Activarla y usarla es decisión tuya y bajo tu propia responsabilidad. Puedes desactivarla cuando quieras; lo ya enviado queda sujeto al proveedor.'),

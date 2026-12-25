@@ -377,7 +377,8 @@
     "status": "Estado",
     "fintech": "Fintech",
     "messages": "Mensajes",
-    "business": "Negocio"
+    "business": "Negocio",
+    "assistant": "Asistente IA"
   },
   "accounts": {
     "title": "Cuentas",
@@ -2541,6 +2542,165 @@
       "plan": "Necesitas el plan Emprendedor vigente para esto.",
       "conflict": "Cambió mientras lo editabas; recarga.",
       "generic": "No pudimos guardar. Intenta de nuevo."
+    }
+  },
+  "asistente": {
+    "title": "Asistente IA",
+    "tabs": {
+      "chat": "Chat",
+      "history": "Historial",
+      "usage": "Consumo",
+      "settings": "Configurar"
+    },
+    "intro": "Pregúntale a una IA por tus gastos, deudas y presupuesto. Necesitas tu propia API key de Claude o de OpenRouter.",
+    "configure": "Configurar",
+    "mayFail": "Puede equivocarse: verifica las cifras.",
+    "unsaved": "Parte de esta conversación no se pudo guardar en el historial.",
+    "conversation": "Esta conversación: {{messages}} mensajes · entrada {{input}} · salida {{output}} tokens",
+    "newChat": "Nueva conversación",
+    "suggestions": {
+      "s1": "¿En qué gasté más este mes?",
+      "s2": "¿Cuánto debo y qué me conviene pagar primero?",
+      "s3": "¿Cómo va mi presupuesto?"
+    },
+    "photo": "Foto enviada",
+    "sentPhoto": "Se envió con una foto",
+    "tokens": "Entrada {{input}} · Salida {{output}} tokens",
+    "thinking": "Consultando tus datos…",
+    "photoReady": "Foto lista: {{name}} (se enviará con tu mensaje)",
+    "removePhoto": "Quitar foto",
+    "attach": "Adjuntar foto",
+    "ask": "Pregunta por tus finanzas",
+    "askOrRecord": "Pregunta o registra un gasto",
+    "send": "Enviar",
+    "noHistory": "Todavía no hay conversaciones guardadas.",
+    "delete": "Borrar",
+    "deleteAll": "Borrar todo el historial",
+    "confirm": {
+      "delete": "¿Borrar la conversación?",
+      "deleteAll": "¿Borrar todo el historial?",
+      "deleteAllBody": "Se borran tus conversaciones en la web y en el teléfono."
+    },
+    "noUsage": "Todavía no hay preguntas registradas.",
+    "usageTotals": "{{messages}} preguntas · entrada {{input}} · salida {{output}} tokens ({{cached}} desde caché)",
+    "usageHint": "Consumo de este navegador. Cada vuelta de herramientas vuelve a enviar la conversación.",
+    "step": "Paso {{n}}: entrada {{input}}, salida {{output}}",
+    "answer": "respuesta",
+    "clearUsage": "Borrar el consumo",
+    "disclaimer": {
+      "title": "Antes de activarlo, lee esto",
+      "data": {
+        "title": "Tus datos salen del navegador sin cifrar",
+        "body": "Para responder, el proveedor que elijas recibe tus preguntas y los datos necesarios: montos, fechas, descripciones, notas y nombres de cuentas, categorías, deudas, acreedores, metas e inversiones. El cifrado de conocimiento cero de Commit NO protege lo que envíes a la IA."
+      },
+      "photos": {
+        "title": "Las fotos también",
+        "body": "Si adjuntas una foto, se envía completa al proveedor, con todo lo que se vea en ella (nombres, números de tarjeta, direcciones). Revísala antes. Lo que la IA proponga registrar solo se guarda si tú lo confirmas."
+      },
+      "shared": {
+        "title": "Incluye lo compartido",
+        "body": "En un hogar compartido también se envía lo que registraron las otras personas. Asegúrate de tener su permiso."
+      },
+      "provider": {
+        "title": "Rigen las reglas del proveedor",
+        "body": "Anthropic u OpenRouter (y la empresa del modelo que elijas) pueden guardar, revisar o procesar esa información según sus propios términos y políticas de privacidad, posiblemente fuera de Panamá. Commit no controla eso ni puede borrarlo."
+      },
+      "history": {
+        "title": "Se guarda tu historial",
+        "body": "Tus conversaciones se guardan cifradas en Commit para que las veas en el teléfono y en la web. Solo tú las ves: ni Commit ni las otras personas del hogar. Puedes borrarlas desde Historial."
+      },
+      "key": {
+        "title": "Tu clave y tus costos",
+        "body": "Usas tu propia API key y el proveedor te cobra a ti. La clave se guarda cifrada solo en este navegador y se borra al cerrar sesión. Cuídala y ponle un límite de gasto."
+      },
+      "errors": {
+        "title": "La IA se equivoca",
+        "body": "Puede dar cifras o consejos incorrectos. No es asesoría financiera, fiscal ni legal: verifica antes de decidir."
+      },
+      "own": {
+        "title": "Bajo tu responsabilidad",
+        "body": "Activarla y usarla es decisión tuya y bajo tu propia responsabilidad. Puedes desactivarla cuando quieras; lo ya enviado queda sujeto al proveedor."
+      },
+      "agree": "Entiendo lo anterior y activo la IA bajo mi propia responsabilidad",
+      "accept": "Aceptar y continuar"
+    },
+    "acceptedOn": "Aceptaste este aviso el {{date}}.",
+    "provider": "Proveedor",
+    "apiKey": "API key",
+    "savedKey": "Guardada (termina en {{tail}}). Escribe otra para cambiarla",
+    "model": "Modelo",
+    "loadModels": "Ver modelos disponibles",
+    "modelsLoaded": "{{n}} modelos: escribe en «Modelo» para elegir.",
+    "zeroRetention": "Exigir retención cero",
+    "zeroRetentionHint": "Solo usa proveedores que declaran no guardar ni recolectar tus datos. Algunos modelos dejan de estar disponibles. Guarda para aplicar.",
+    "business": "Permitir documentos de Negocio",
+    "businessHint": "La IA podrá consultar tus cotizaciones y cobros y preparar borradores. Envía al proveedor nombres de clientes, conceptos e importes. Se aplica al instante.",
+    "saveSettings": "Guardar y usar",
+    "settingsSaved": "Listo: el asistente está configurado.",
+    "disable": "Desactivar la IA y borrar mis claves",
+    "errors": {
+      "photo": "Elige una imagen JPG, PNG o WebP de hasta 5 MB.",
+      "history": "No se pudo cargar o cambiar el historial. Revisa tu conexión.",
+      "keyFirst": "Primero escribe tu API key.",
+      "key": "Escribe tu API key.",
+      "model": "Escribe o elige un modelo.",
+      "models": "No se pudo cargar la lista de modelos."
+    },
+    "draft": {
+      "kind": {
+        "expense": "Gasto",
+        "income": "Ingreso",
+        "debt": "Deuda",
+        "transfer": "Transferencia",
+        "debtPayment": "Abono",
+        "quote": "Cotización",
+        "invoice": "Documento de cobro"
+      },
+      "amount": "Monto",
+      "name": "Nombre",
+      "description": "Descripción",
+      "receivedIn": "Dinero recibido en",
+      "from": "Desde",
+      "account": "Cuenta",
+      "none": "Ninguna",
+      "to": "Hacia",
+      "received": "Recibe",
+      "interest": "Interés",
+      "interestEstimated": "Interés (estimado)",
+      "category": "Categoría",
+      "noCategory": "Sin categoría",
+      "date": "Fecha",
+      "client": "Cliente",
+      "validUntil": "Válida hasta",
+      "due": "Vence",
+      "taxes": "Impuestos",
+      "notes": "Notas",
+      "terms": "Condiciones",
+      "lender": "Se le debe a",
+      "debt": "Deuda",
+      "apply": "Aplicar cambios",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saveDraft": "Guardar borrador",
+      "edit": "Editar",
+      "discard": "Descartar",
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "discarded": "Descartado, no se guardó",
+      "past": {
+        "saved": "✓ Guardado",
+        "discarded": "Descartado, no se guardó",
+        "pending": "No se guardó"
+      },
+      "errors": {
+        "amount": "El monto debe ser mayor que cero.",
+        "description": "Escribe una descripción.",
+        "account": "Elige una cuenta.",
+        "destination": "Elige una cuenta de destino distinta.",
+        "received": "Escribe cuánto recibe la cuenta de destino.",
+        "interest": "El interés no puede ser negativo ni superar el pago.",
+        "date": "Elige una fecha."
+      }
     }
   }
 }

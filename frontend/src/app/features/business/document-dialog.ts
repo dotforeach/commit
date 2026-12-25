@@ -17,6 +17,9 @@ import { emptyItem, type BusinessDocument, type DocItem, type DocKind } from './
 import { BusinessService } from './business.service';
 
 export interface DocumentDialogData {
+  /** Fechas iniciales de un documento nuevo (si vienen dadas). */
+  issueDate?: string;
+  dueDate?: string | null;
   kind: DocKind;
   /** Para editar un borrador. */
   doc?: BusinessDocument | null;
@@ -119,8 +122,8 @@ export class DocumentDialog {
   clientId: string | null = this.src?.clientId ?? null;
   clientName = this.src?.client.name ?? '';
   currency = this.src?.currency ?? this.household.baseCurrency();
-  issueDate = this.data.doc?.issueDate ?? todayIso();
-  dueDate: string | null = this.data.doc?.dueDate ?? addDays(todayIso(), this.data.kind === 'QUOTE' ? 15 : 30);
+  issueDate = this.data.doc?.issueDate ?? this.data.issueDate ?? todayIso();
+  dueDate: string | null = this.data.doc?.dueDate ?? this.data.dueDate ?? addDays(todayIso(), this.data.kind === 'QUOTE' ? 15 : 30);
   notes = this.src?.notes ?? '';
   terms = this.src?.terms ?? this.issuer?.defaultTerms ?? '';
   readonly items = signal<DocItem[]>(this.src ? this.src.items.map((i) => ({ ...i })) : [emptyItem(this.issuer?.defaultTaxPct ?? '0')]);

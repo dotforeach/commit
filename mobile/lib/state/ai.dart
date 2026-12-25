@@ -6,8 +6,10 @@ import '../data/ai/ai_chat.dart';
 import '../data/ai/ai_settings.dart';
 import '../data/ai/drafts.dart';
 import '../data/ai/finance_tools.dart';
+import '../data/ai/history.dart';
 import '../data/ai/usage.dart';
 import '../data/business.dart';
+import '../data/household_repository.dart';
 import '../data/models.dart';
 import '../data/period.dart';
 import '../core/money/decimal.dart';
@@ -72,11 +74,24 @@ class AiUsageNotifier extends AsyncNotifier<List<AiUsageEntry>> {
 
 final aiUsageProvider = AsyncNotifierProvider<AiUsageNotifier, List<AiUsageEntry>>(AiUsageNotifier.new);
 
+/// Conversaciones guardadas del hogar activo.
+final aiHistoryProvider = FutureProvider.autoDispose<List<ConversationInfo>>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  return repo == null ? const [] : repo.aiConversations();
+});
+
 class ChatMessage {
-  const ChatMessage(this.text, {this.mine = false, this.error = false, this.image, this.drafts = const [], this.usage});
+  const ChatMessage(this.text, {this.mine = false, this.error = false, this.image, this.drafts = const [], this.usage, this.id, this.photo = false, this.past = const []});
 
   /// Lo que costó esta respuesta.
-  final AiUsageEntry? usage;
+  final ({int input, int output})? usage;
+
+  /// Id en el historial (nulo si no se guarda).
+  final String? id;
+
+  /// Mensaje recuperado del historial que llevaba foto, y propuestas que tenía.
+  final bool photo;
+  final List<SavedDraft> past;
   final String text;
   final bool mine;
   final bool error;
@@ -85,10 +100,16 @@ class ChatMessage {
 }
 
 class ChatState {
-  const ChatState({this.messages = const [], this.busy = false});
+  const ChatState({this.messages = const [], this.busy = false, this.unsaved = false});
   final List<ChatMessage> messages;
   final bool busy;
+
+  /// No se pudo guardar algo en el historial.
+  final bool unsaved;
 }
+
+/// Cuántos intercambios anteriores se le repiten al modelo al retomar una conversación.
+const _resumedExchanges = 20;
 
 /// La conversación vive solo en memoria: se borra al bloquear, cambiar de hogar o de configuración.
 class ChatNotifier extends Notifier<ChatState> {
@@ -101,6 +122,16 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Lo que pasó con las propuestas, para contárselo al modelo en la siguiente pregunta.
   final _events = <String>[];
+
+  /// Conversación guardada en curso, y lo que hay que repetirle al modelo al retomarla.
+  String? _conversationId;
+  final _seed = <Map<String, dynamic>>[];
+
+  /// Conversaciones que ya existen en el servidor; si crearla falló, se reintenta.
+  final _stored = <String>{};
+
+  /// Las escrituras del historial van en orden: primero la conversación, luego sus cambios.
+  Future<void> _writes = Future.value();
 
   @override
   ChatState build() {
@@ -115,11 +146,81 @@ class ChatNotifier extends Notifier<ChatState> {
     _epoch++;
     _photos.clear();
     _events.clear();
+    _seed.clear();
+    _conversationId = null;
   }
 
   void reset() {
     _clear();
     state = const ChatState();
+  }
+
+  /// Retoma una conversación guardada.
+  Future<void> open(String conversationId) async {
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    await _writes;
+    final saved = await repo.aiMessages(conversationId);
+    reset();
+    _conversationId = conversationId;
+    _stored.add(conversationId);
+    for (var i = 0; i + 1 < saved.length; i++) {
+      final q = saved[i], a = saved[i + 1];
+      if (!q.mine || a.mine || a.error) continue;
+      _seed
+        ..add({'role': 'user', 'content': q.text})
+        ..add({'role': 'assistant', 'content': a.text});
+    }
+    if (_seed.length > _resumedExchanges * 2) _seed.removeRange(0, _seed.length - _resumedExchanges * 2);
+    for (final d in saved.expand((m) => m.drafts)) {
+      _events.add('La propuesta de "${d.description}" por ${d.amount} ${d.currency} ${d.status == 'saved' ? 'se guardó' : 'no se guardó'}.');
+    }
+    state = ChatState(messages: [
+      for (final m in saved) ChatMessage(m.text, id: m.id, mine: m.mine, error: m.error, photo: m.photo, past: m.drafts, usage: m.tokens),
+    ]);
+  }
+
+  /// La conversación abierta se borró del historial.
+  void forget(String conversationId) {
+    if (_conversationId == conversationId) reset();
+  }
+
+  /// Guarda sin frenar el chat; si falla, se avisa y la conversación sigue.
+  Future<void> _persist(Future<void> Function() write) {
+    final epoch = _epoch;
+    return _writes = _writes.then((_) async {
+      try {
+        await write();
+        ref.invalidate(aiHistoryProvider);
+      } catch (_) {
+        if (epoch == _epoch) state = ChatState(messages: state.messages, busy: state.busy, unsaved: true);
+      }
+    });
+  }
+
+  SavedMessage _saved(ChatMessage m) => SavedMessage(
+        id: m.id!,
+        mine: m.mine,
+        text: m.text,
+        error: m.error,
+        photo: m.photo || m.image != null,
+        drafts: [
+          ...m.past,
+          for (final d in m.drafts) SavedDraft(kind: d.kind.name, amount: d.amount, currency: d.currency, description: d.description, status: d.status == DraftStatus.saved || d.status == DraftStatus.discarded ? d.status.name : 'pending'),
+        ],
+        tokens: m.usage,
+      );
+
+  /// Guarda el intercambio: crea la conversación la primera vez.
+  Future<void> _record(HouseholdRepository repo, ChatMessage question, ChatMessage answer) {
+    final conversation = _conversationId ??= repo.newId();
+    return _persist(() async {
+      if (!_stored.contains(conversation)) {
+        await repo.createAiConversation(conversation, conversationTitle(question.text));
+        _stored.add(conversation);
+      }
+      await repo.appendAiMessages(conversation, [_saved(question), _saved(answer)]);
+    });
   }
 
   Future<void> send(String question, {ChatImage? image}) async {
@@ -128,9 +229,10 @@ class ChatNotifier extends Notifier<ChatState> {
     final repo = ref.read(repositoryProvider);
     if (q.isEmpty || state.busy || settings == null || !settings.ready || repo == null) return;
     final epoch = _epoch;
-    state = ChatState(messages: [...state.messages, ChatMessage(q, mine: true, image: image)], busy: true);
+    final asking = ChatMessage(q, mine: true, image: image, id: repo.newId());
+    state = ChatState(messages: [...state.messages, asking], busy: true, unsaved: state.unsaved);
     final canWrite = repo.household.canWrite;
-    final chat = _chat ??= AiChat.of(settings, dio: ref.read(aiHttpProvider), today: todayIso(), canWrite: canWrite);
+    final chat = _chat ??= AiChat.of(settings, dio: ref.read(aiHttpProvider), today: todayIso(), canWrite: canWrite)..history.addAll(_seed);
     final drafts = <AiDraft>[];
     final userId = ref.read(sessionProvider).me?.user.id;
     AiUsageEntry? usage;
@@ -182,19 +284,27 @@ class ChatNotifier extends Notifier<ChatState> {
         }
       }
     }
-    state = ChatState(messages: [...state.messages, ChatMessage(answer.text, error: answer.error, drafts: answer.drafts, usage: usage)]);
+    final reply = ChatMessage(answer.text, id: repo.newId(), error: answer.error, drafts: answer.drafts, usage: usage == null ? null : (input: usage.input, output: usage.output));
+    state = ChatState(messages: [...state.messages, reply], unsaved: state.unsaved);
+    await _record(repo, asking, reply);
   }
 
   Iterable<AiDraft> get _allDrafts => state.messages.expand((m) => m.drafts);
   AiDraft? _draft(int id) => _allDrafts.where((d) => d.id == id).firstOrNull;
 
   void update(AiDraft draft) {
-    state = ChatState(busy: state.busy, messages: [
+    ChatMessage? changed;
+    state = ChatState(busy: state.busy, unsaved: state.unsaved, messages: [
       for (final m in state.messages)
         m.drafts.any((d) => d.id == draft.id)
-            ? ChatMessage(m.text, mine: m.mine, error: m.error, image: m.image, usage: m.usage, drafts: [for (final d in m.drafts) d.id == draft.id ? draft : d])
+            ? changed = ChatMessage(m.text, id: m.id, mine: m.mine, error: m.error, image: m.image, usage: m.usage, drafts: [for (final d in m.drafts) d.id == draft.id ? draft : d])
             : m,
     ]);
+    // Solo importa en el historial si se guardó o se descartó (o cambió antes de eso).
+    final message = changed, conversation = _conversationId, repo = ref.read(repositoryProvider);
+    if (message != null && message.id != null && conversation != null && repo != null && draft.status != DraftStatus.saving) {
+      _persist(() => repo.updateAiMessage(conversation, _saved(message)));
+    }
   }
 
   void discard(int id) {
@@ -219,6 +329,8 @@ class ChatNotifier extends Notifier<ChatState> {
     if (d == null || d.status != DraftStatus.pending || repo == null || !repo.household.canWrite) return;
     final epoch = _epoch;
     final photo = _photos[id];
+    final conversation = _conversationId;
+    final message = state.messages.where((m) => m.drafts.any((x) => x.id == id)).firstOrNull;
     update(d.copyWith(status: DraftStatus.saving));
     String? transactionId, debtId;
     try {
@@ -284,7 +396,14 @@ class ChatNotifier extends Notifier<ChatState> {
         warning = 'Se guardó, pero no se pudo adjuntar la foto.';
       }
     }
-    if (epoch != _epoch) return;
+    if (epoch != _epoch) {
+      // Ya se guardó aunque la conversación no esté en pantalla: que el historial no diga lo contrario.
+      if (conversation != null && message != null) {
+        final done = ChatMessage(message.text, id: message.id, mine: message.mine, error: message.error, image: message.image, usage: message.usage, drafts: [for (final x in message.drafts) x.id == id ? x.copyWith(status: DraftStatus.saved) : x]);
+        await _persist(() => repo.updateAiMessage(conversation, _saved(done)));
+      }
+      return;
+    }
     ref.invalidate(transactionsProvider);
     ref.invalidate(debtsProvider);
     ref.invalidate(attachmentsProvider);

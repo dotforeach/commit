@@ -86,6 +86,7 @@ model User {
   subscription        Subscription?
   accountTokens       AccountToken[]
   knownDevices        KnownDevice[]
+  aiConversations AiConversation[]
 
   @@map("users")
 }
@@ -175,6 +176,7 @@ model Household {
   milestones        MilestoneCompletion[]
   reminders         Reminder[]
   notifications     Notification[]
+  aiConversations AiConversation[]
 
   @@map("households")
 }
@@ -1412,4 +1414,39 @@ model BusinessCounter {
 
   @@id([householdId, kind])
   @@map("business_counters")
+}
+
+/// Historial del asistente de IA: cada quien ve solo el suyo. El título y los mensajes van cifrados
+/// en el dispositivo; el servidor no sabe qué se preguntó ni qué se respondió.
+model AiConversation {
+  id          String   @id @db.Uuid
+  householdId String   @db.Uuid
+  userId      String   @db.Uuid
+  payload     Bytes
+  keyVersion  Int
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @default(now()) @db.Timestamptz
+
+  household Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  AiMessage[]
+
+  @@index([householdId, userId, updatedAt])
+  @@index([userId])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @db.Uuid
+  conversationId String   @db.Uuid
+  /// Orden de llegada: los mensajes de un mismo envío comparten `createdAt`.
+  seq            BigInt   @default(autoincrement())
+  payload        Bytes
+  keyVersion     Int
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, seq])
+  @@map("ai_messages")
 }
